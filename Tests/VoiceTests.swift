@@ -1,0 +1,71 @@
+import XCTest
+@testable import VoiceKeyboard
+
+private struct Fake: TranscriptionEngine {
+    var result = " A short message. "
+    func transcribe(_ clip: Clip) async throws -> String {
+        // Deliberately return a late result even when cancelled.
+        try? await Task.sleep(for: .milliseconds(20))
+        return result
+    }
+}
+
+final class VoiceTests: XCTestCase {
+    func testPCMAndTimeLimit() throws {
+        var clip = Clip()
+        let data = [Float](repeating: 0.05, count: 8000).withUnsafeBytes { Data($0) }
+        XCTAssertGreaterThan(try clip.append(data, rate: 8000), 0)
+        XCTAssertEqual(clip.duration, 1)
+        XCTAssertThrowsError(try clip.append(data, rate: 16000))
+        XCTAssertThrowsError(try clip.append(Data([0]), rate: 8000))
+        for _ in 0...60 { _ = try clip.append(data, rate: 8000) }
+        XCTAssertEqual(clip.duration, 60)
+    }
+
+    @MainActor func testCancellationAndFocusLoss() async throws {
+        for cancel in [true, false] {
+            let session = Session(engine: Fake())
+            session.insert = { _ in XCTFail("Stale insertion") }
+            session.recognize(Clip())
+            if cancel { session.cancel() } else { session.targetValid = { false } }
+            try await Task.sleep(for: .milliseconds(120))
+            XCTAssertEqual(session.phase, .ready)
+        }
+    }
+
+    @MainActor func testSilence() async throws {
+        let session = Session(engine: Fake(result: "  "))
+        session.insert = { _ in XCTFail("Inserted silence") }
+        session.recognize(Clip())
+        try await Task.sleep(for: .milliseconds(120))
+        XCTAssertEqual(session.phase, .error("No speech detected."))
+    }
+
+    @MainActor func testAccessRequired() {
+        let session = Session()
+        session.validateStart = { "Permission required" }
+        session.tap()
+        XCTAssertEqual(session.phase, .error("Permission required"))
+        session.cancel()
+        XCTAssertFalse(session.active)
+    }
+
+    #if targetEnvironment(simulator)
+    @MainActor func testTwoTapsAndSingleInsertion() async throws {
+        let session = Session(engine: Fake())
+        session.simulate = true
+        var output = [String]()
+        session.insert = { output.append($0) }
+        XCTAssertEqual(session.phase, .ready)
+        session.tap()
+        XCTAssertEqual(session.phase, .recording)
+        XCTAssertTrue(output.isEmpty)
+        session.tap()
+        session.tap()
+        XCTAssertEqual(session.phase, .processing)
+        try await Task.sleep(for: .milliseconds(1100))
+        XCTAssertEqual(output, ["A short message."])
+        XCTAssertEqual(session.phase, .ready)
+    }
+    #endif
+}

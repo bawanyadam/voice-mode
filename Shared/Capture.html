@@ -1,0 +1,50 @@
+<!doctype html>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; connect-src 'none'">
+<script>
+let current;
+function send(type, detail = {}) {
+    window.webkit.messageHandlers.voice.postMessage({type, ...detail});
+}
+function endCapture(reason = 'done') {
+    const session = current;
+    if (!session) return;
+    current = null;
+    clearInterval(session.timer);
+    session.stream?.getTracks().forEach(track => track.stop());
+    session.node?.disconnect();
+    session.context?.close().catch(() => {});
+    if (navigator.audioSession) navigator.audioSession.type = 'auto';
+    send(reason);
+}
+function beat() { if (current) current.last = performance.now(); }
+async function begin() {
+    if (current) return;
+    const session = current = {last: performance.now()};
+    const abort = () => { if (current === session) endCapture('error'); };
+    session.timer = setInterval(() => {
+        if (performance.now() - session.last > 3000) abort();
+    }, 300);
+    try {
+        if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
+        const stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1}, video: false});
+        if (current !== session) { stream.getTracks().forEach(t => t.stop()); return; }
+        session.stream = stream;
+        stream.getAudioTracks()[0].onended = abort;
+        const ctx = session.context = new AudioContext();
+        await ctx.resume();
+        if (current !== session) return;
+        ctx.onstatechange = () => { if (ctx.state !== 'running') abort(); };
+        const source = ctx.createMediaStreamSource(stream);
+        const node = session.node = ctx.createScriptProcessor(2048, 1, 1);
+        node.onaudioprocess = event => {
+            if (current !== session) return;
+            const pcm = event.inputBuffer.getChannelData(0);
+            send('pcm', {rate: ctx.sampleRate, bytes: btoa(String.fromCharCode(...new Uint8Array(pcm.buffer, pcm.byteOffset, pcm.byteLength)))});
+        };
+        source.connect(node);
+        node.connect(ctx.destination);
+    } catch { abort(); }
+}
+window.addEventListener('pagehide', () => endCapture('error'));
+document.addEventListener('visibilitychange', () => { if (document.hidden) endCapture('error'); });
+</script>

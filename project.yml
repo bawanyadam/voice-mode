@@ -1,0 +1,83 @@
+name: VoiceKeyboard
+options:
+  deploymentTarget:
+    iOS: '27.0'
+settings:
+  base:
+    SWIFT_VERSION: '5.0'
+    TARGETED_DEVICE_FAMILY: '1'
+    PRODUCT_BUNDLE_IDENTIFIER: com.adamgb.voicekeyboard
+    GROUP_ID: group.com.adamgb.voicekeyboard
+    CURRENT_PROJECT_VERSION: 1
+    MARKETING_VERSION: 0.1.0
+targets:
+  VoiceKeyboard:
+    type: application
+    platform: iOS
+    sources: [App, Shared, Notices.txt]
+    dependencies:
+      - target: VoiceInput
+    entitlements:
+      path: App/VoiceKeyboard.entitlements
+      properties:
+        com.apple.security.application-groups: ["$(GROUP_ID)"]
+    info:
+      path: App/Info.plist
+      properties:
+        CFBundleDisplayName: Voice Keyboard
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        NSMicrophoneUsageDescription: Record your message only when you tap the microphone for offline transcription.
+        SharedGroup: $(GROUP_ID)
+  VoiceInput:
+    type: app-extension
+    platform: iOS
+    sources: [Keyboard, Shared]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.adamgb.voicekeyboard.input
+        APPLICATION_EXTENSION_API_ONLY: YES
+        SKIP_INSTALL: YES
+    entitlements:
+      path: Keyboard/VoiceInput.entitlements
+      properties:
+        com.apple.security.application-groups: ["$(GROUP_ID)"]
+    info:
+      path: Keyboard/Info.plist
+      properties:
+        CFBundleDisplayName: Voice Keyboard
+        SharedGroup: $(GROUP_ID)
+        NSMicrophoneUsageDescription: Record your message only when you tap the microphone for offline transcription.
+        NSExtension:
+          NSExtensionPointIdentifier: com.apple.keyboard-service
+          NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).KeyboardController
+          NSExtensionAttributes:
+            IsASCIICapable: false
+            PrimaryLanguage: en-US
+            PrefersRightToLeft: false
+            RequestsOpenAccess: true
+  VoiceKeyboardTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: VoiceKeyboard
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        PRODUCT_BUNDLE_IDENTIFIER: com.adamgb.voicekeyboard.tests
+schemes:
+  VoiceKeyboard:
+    build:
+      targets:
+        VoiceKeyboard: all
+    test:
+      targets: [VoiceKeyboardTests]
+  VoiceInput:
+    build:
+      targets:
+        VoiceInput: all
+        VoiceKeyboard: all
+    run:
+      executable: VoiceKeyboard

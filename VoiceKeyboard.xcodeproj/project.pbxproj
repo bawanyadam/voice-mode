@@ -1,0 +1,567 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 77;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		10A17E9F2028ABB1108D8E23 /* VoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D49B5B4112E86FB35C49B74E /* VoiceTests.swift */; };
+		13F97392D6A1B9CEAD2B9262 /* Capture.html in Resources */ = {isa = PBXBuildFile; fileRef = 9CB3F9A2FF39648D888CFDAF /* Capture.html */; };
+		28A71E69CA53EE8E08779D1D /* SpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 853FB46EBE6DCC3C48D60B7C /* SpeechEngine.swift */; };
+		335724B0D1CA16592F7FCE3F /* Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FAF0A1F0E13CE18B7067B42 /* Session.swift */; };
+		49DD4382F0E201F8E5CFAF85 /* Capture.html in Resources */ = {isa = PBXBuildFile; fileRef = 9CB3F9A2FF39648D888CFDAF /* Capture.html */; };
+		62F599EE1D735A1C1777CA82 /* Notices.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6AB427373CD17A1BA1A2A508 /* Notices.txt */; };
+		6CFD96CBE579D26703BC06B8 /* VoiceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65AA7D5633F49B40EC85F18F /* VoiceApp.swift */; };
+		724AC75F18A81CD55BED174F /* Panel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B49B26B9E6E548C5FBE420F /* Panel.swift */; };
+		967022B040181E996A73DDE8 /* Panel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B49B26B9E6E548C5FBE420F /* Panel.swift */; };
+		A57CBFAA6397543E40344D4B /* KeyboardController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A40B7EC7A63DEEF5F27C9675 /* KeyboardController.swift */; };
+		AB915D9790893387C41C4DA6 /* SpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 853FB46EBE6DCC3C48D60B7C /* SpeechEngine.swift */; };
+		AC76642AF92306AB96F83A7C /* VoiceInput.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F758EB7D629D9EE4D3855B89 /* VoiceInput.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F2C843D10A9250BF9605E17F /* Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FAF0A1F0E13CE18B7067B42 /* Session.swift */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A69F12561BD5D68FCEE20FA2 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F626CD2105B014B2D60736FA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = AE457E3E7A8DD2F5062775A7;
+			remoteInfo = VoiceInput;
+		};
+		DFDD7BC2A137F3EC7E9F2458 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = F626CD2105B014B2D60736FA /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = C252467323F8F0A73E2E9C12;
+			remoteInfo = VoiceKeyboard;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		F59CE5B9093BB61A74BF6F2D /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				AC76642AF92306AB96F83A7C /* VoiceInput.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
+
+/* Begin PBXFileReference section */
+		1B49B26B9E6E548C5FBE420F /* Panel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panel.swift; sourceTree = "<group>"; };
+		1FAF0A1F0E13CE18B7067B42 /* Session.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Session.swift; sourceTree = "<group>"; };
+		33B3BE760A3943F4984A3EA8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		3DB08E905AFC6A9C256CEC32 /* VoiceInput.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VoiceInput.entitlements; sourceTree = "<group>"; };
+		50FF26839ED0221D6283BAAE /* VoiceKeyboardTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = VoiceKeyboardTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		65AA7D5633F49B40EC85F18F /* VoiceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceApp.swift; sourceTree = "<group>"; };
+		6AB427373CD17A1BA1A2A508 /* Notices.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = Notices.txt; sourceTree = "<group>"; };
+		853FB46EBE6DCC3C48D60B7C /* SpeechEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechEngine.swift; sourceTree = "<group>"; };
+		9CB3F9A2FF39648D888CFDAF /* Capture.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = Capture.html; sourceTree = "<group>"; };
+		A1AD0DBDD91982ACC5BEB711 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		A40B7EC7A63DEEF5F27C9675 /* KeyboardController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardController.swift; sourceTree = "<group>"; };
+		B27BA1BBCDDA4F8E60B9D093 /* VoiceKeyboard.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = VoiceKeyboard.entitlements; sourceTree = "<group>"; };
+		D49B5B4112E86FB35C49B74E /* VoiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceTests.swift; sourceTree = "<group>"; };
+		F758EB7D629D9EE4D3855B89 /* VoiceInput.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = VoiceInput.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		F79F4F0B66286CC34F9BE534 /* VoiceKeyboard.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = VoiceKeyboard.app; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXGroup section */
+		39695C92B70657A4FFB30C76 /* App */ = {
+			isa = PBXGroup;
+			children = (
+				A1AD0DBDD91982ACC5BEB711 /* Info.plist */,
+				65AA7D5633F49B40EC85F18F /* VoiceApp.swift */,
+				B27BA1BBCDDA4F8E60B9D093 /* VoiceKeyboard.entitlements */,
+			);
+			path = App;
+			sourceTree = "<group>";
+		};
+		692595C215D369602D2B308F /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				F758EB7D629D9EE4D3855B89 /* VoiceInput.appex */,
+				F79F4F0B66286CC34F9BE534 /* VoiceKeyboard.app */,
+				50FF26839ED0221D6283BAAE /* VoiceKeyboardTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+		B8D6009941E7E0796C93CF2A /* Tests */ = {
+			isa = PBXGroup;
+			children = (
+				D49B5B4112E86FB35C49B74E /* VoiceTests.swift */,
+			);
+			path = Tests;
+			sourceTree = "<group>";
+		};
+		BA28E45A9E5B720ACD899BA3 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				9CB3F9A2FF39648D888CFDAF /* Capture.html */,
+				1B49B26B9E6E548C5FBE420F /* Panel.swift */,
+				1FAF0A1F0E13CE18B7067B42 /* Session.swift */,
+				853FB46EBE6DCC3C48D60B7C /* SpeechEngine.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		EB74B0A8B44368F504C970BC /* Keyboard */ = {
+			isa = PBXGroup;
+			children = (
+				33B3BE760A3943F4984A3EA8 /* Info.plist */,
+				A40B7EC7A63DEEF5F27C9675 /* KeyboardController.swift */,
+				3DB08E905AFC6A9C256CEC32 /* VoiceInput.entitlements */,
+			);
+			path = Keyboard;
+			sourceTree = "<group>";
+		};
+		F43C5AECB42C18347426326A = {
+			isa = PBXGroup;
+			children = (
+				6AB427373CD17A1BA1A2A508 /* Notices.txt */,
+				39695C92B70657A4FFB30C76 /* App */,
+				EB74B0A8B44368F504C970BC /* Keyboard */,
+				BA28E45A9E5B720ACD899BA3 /* Shared */,
+				B8D6009941E7E0796C93CF2A /* Tests */,
+				692595C215D369602D2B308F /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		20E92EDC8E7397EBDB8D4C72 /* VoiceKeyboardTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = AD73E2DD2CF8C3F50B978225 /* Build configuration list for PBXNativeTarget "VoiceKeyboardTests" */;
+			buildPhases = (
+				2D224227C598823198AA594D /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				7B8DC7FDD878D92A4E9E0395 /* PBXTargetDependency */,
+			);
+			name = VoiceKeyboardTests;
+			packageProductDependencies = (
+			);
+			productName = VoiceKeyboardTests;
+			productReference = 50FF26839ED0221D6283BAAE /* VoiceKeyboardTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		AE457E3E7A8DD2F5062775A7 /* VoiceInput */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 72203D3F257DDF3617B2FC03 /* Build configuration list for PBXNativeTarget "VoiceInput" */;
+			buildPhases = (
+				3343C31AD8F71A385A401E9C /* Sources */,
+				B5367FD1C3E8605C3FF94F01 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = VoiceInput;
+			packageProductDependencies = (
+			);
+			productName = VoiceInput;
+			productReference = F758EB7D629D9EE4D3855B89 /* VoiceInput.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
+		C252467323F8F0A73E2E9C12 /* VoiceKeyboard */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 76A098DCA3E6397F7520852F /* Build configuration list for PBXNativeTarget "VoiceKeyboard" */;
+			buildPhases = (
+				428DFA0117395DEF6985FF9E /* Sources */,
+				DF841738A3AA45AEB729D5E9 /* Resources */,
+				F59CE5B9093BB61A74BF6F2D /* Embed Foundation Extensions */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				A88856ADCC91B7FF3A76758D /* PBXTargetDependency */,
+			);
+			name = VoiceKeyboard;
+			packageProductDependencies = (
+			);
+			productName = VoiceKeyboard;
+			productReference = F79F4F0B66286CC34F9BE534 /* VoiceKeyboard.app */;
+			productType = "com.apple.product-type.application";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		F626CD2105B014B2D60736FA /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = YES;
+				LastUpgradeCheck = 1600;
+				TargetAttributes = {
+				};
+			};
+			buildConfigurationList = 851E0E1603DC950120B346FB /* Build configuration list for PBXProject "VoiceKeyboard" */;
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				Base,
+				en,
+			);
+			mainGroup = F43C5AECB42C18347426326A;
+			minimizedProjectReferenceProxies = 1;
+			preferredProjectObjectVersion = 77;
+			productRefGroup = 692595C215D369602D2B308F /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				C252467323F8F0A73E2E9C12 /* VoiceKeyboard */,
+				AE457E3E7A8DD2F5062775A7 /* VoiceInput */,
+				20E92EDC8E7397EBDB8D4C72 /* VoiceKeyboardTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		B5367FD1C3E8605C3FF94F01 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				13F97392D6A1B9CEAD2B9262 /* Capture.html in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		DF841738A3AA45AEB729D5E9 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				49DD4382F0E201F8E5CFAF85 /* Capture.html in Resources */,
+				62F599EE1D735A1C1777CA82 /* Notices.txt in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		2D224227C598823198AA594D /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				10A17E9F2028ABB1108D8E23 /* VoiceTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		3343C31AD8F71A385A401E9C /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A57CBFAA6397543E40344D4B /* KeyboardController.swift in Sources */,
+				967022B040181E996A73DDE8 /* Panel.swift in Sources */,
+				F2C843D10A9250BF9605E17F /* Session.swift in Sources */,
+				28A71E69CA53EE8E08779D1D /* SpeechEngine.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		428DFA0117395DEF6985FF9E /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				724AC75F18A81CD55BED174F /* Panel.swift in Sources */,
+				335724B0D1CA16592F7FCE3F /* Session.swift in Sources */,
+				AB915D9790893387C41C4DA6 /* SpeechEngine.swift in Sources */,
+				6CFD96CBE579D26703BC06B8 /* VoiceApp.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		7B8DC7FDD878D92A4E9E0395 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = C252467323F8F0A73E2E9C12 /* VoiceKeyboard */;
+			targetProxy = DFDD7BC2A137F3EC7E9F2458 /* PBXContainerItemProxy */;
+		};
+		A88856ADCC91B7FF3A76758D /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = AE457E3E7A8DD2F5062775A7 /* VoiceInput */;
+			targetProxy = A69F12561BD5D68FCEE20FA2 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		2F86E528715E0F2DC73D5D23 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Keyboard/VoiceInput.entitlements;
+				INFOPLIST_FILE = Keyboard/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.adamgb.voicekeyboard.input;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		3CB3E2A83E1018D013534290 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.adamgb.voicekeyboard.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/VoiceKeyboard.app/VoiceKeyboard";
+			};
+			name = Debug;
+		};
+		59BF5329AB88AB26D27DAFF5 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/VoiceKeyboard.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		6A429A52F25F277F999C989B /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = dwarf;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				ENABLE_TESTABILITY = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_DYNAMIC_NO_PIC = NO;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_OPTIMIZATION_LEVEL = 0;
+				GCC_PREPROCESSOR_DEFINITIONS = (
+					"$(inherited)",
+					"DEBUG=1",
+				);
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GROUP_ID = group.com.adamgb.voicekeyboard;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
+				MTL_FAST_MATH = YES;
+				ONLY_ACTIVE_ARCH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.adamgb.voicekeyboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
+				SWIFT_OPTIMIZATION_LEVEL = "-Onone";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		888071B2EE635B95C74B2267 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				CURRENT_PROJECT_VERSION = 1;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				GROUP_ID = group.com.adamgb.voicekeyboard;
+				IPHONEOS_DEPLOYMENT_TARGET = 27.0;
+				MARKETING_VERSION = 0.1.0;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_BUNDLE_IDENTIFIER = com.adamgb.voicekeyboard;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = iphoneos;
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		A2D3F047994A606D874F7835 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/VoiceKeyboard.entitlements;
+				CODE_SIGN_IDENTITY = "iPhone Developer";
+				INFOPLIST_FILE = App/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+				);
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		B29BAD443ED6F0C39D71BB62 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_ENTITLEMENTS = Keyboard/VoiceInput.entitlements;
+				INFOPLIST_FILE = Keyboard/Info.plist;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.adamgb.voicekeyboard.input;
+				SDKROOT = iphoneos;
+				SKIP_INSTALL = YES;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B859B4B8DC9E5FF0C41124D9 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				GENERATE_INFOPLIST_FILE = YES;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.adamgb.voicekeyboard.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/VoiceKeyboard.app/VoiceKeyboard";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		72203D3F257DDF3617B2FC03 /* Build configuration list for PBXNativeTarget "VoiceInput" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B29BAD443ED6F0C39D71BB62 /* Debug */,
+				2F86E528715E0F2DC73D5D23 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		76A098DCA3E6397F7520852F /* Build configuration list for PBXNativeTarget "VoiceKeyboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				59BF5329AB88AB26D27DAFF5 /* Debug */,
+				A2D3F047994A606D874F7835 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		851E0E1603DC950120B346FB /* Build configuration list for PBXProject "VoiceKeyboard" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				6A429A52F25F277F999C989B /* Debug */,
+				888071B2EE635B95C74B2267 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		AD73E2DD2CF8C3F50B978225 /* Build configuration list for PBXNativeTarget "VoiceKeyboardTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				3CB3E2A83E1018D013534290 /* Debug */,
+				B859B4B8DC9E5FF0C41124D9 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+	};
+	rootObject = F626CD2105B014B2D60736FA /* Project object */;
+}

@@ -1,0 +1,65 @@
+import UIKit
+import SwiftUI
+import AVFoundation
+
+final class KeyboardController: UIInputViewController {
+    private let session = Session()
+    private var original: Target?
+    private struct Target: Equatable {
+        let document: UUID
+        let before: Int?
+        let after: Int?
+        let selection: Int?
+        init(_ proxy: UITextDocumentProxy) {
+            document = proxy.documentIdentifier
+            before = proxy.documentContextBeforeInput?.hashValue
+            after = proxy.documentContextAfterInput?.hashValue
+            selection = proxy.selectedText?.hashValue
+        }
+    }
+    override func viewDidLoad() {
+        super.viewDidLoad()
+        hasDictationKey = true
+        session.validateStart = { [weak self] in
+            guard let self, hasFullAccess else { return "Enable Allow Full Access in Settings." }
+            original = Target(textDocumentProxy)
+            return nil
+        }
+        session.targetValid = { [weak self] in
+            guard let self, viewIfLoaded?.window != nil, hasFullAccess else { return false }
+            return original == Target(textDocumentProxy)
+        }
+        session.insert = { [weak self] text in
+            guard let self else { return }
+            original = nil
+            textDocumentProxy.insertText(text)
+            if Preferences.advance { advanceToNextInputMode() }
+        }
+        let panel = Panel(session: session, globe: { [weak self] in
+            guard let self, needsInputModeSwitchKey else { return nil }
+            return Globe(owner: self)
+        }, delete: { [weak self] in self?.textDocumentProxy.deleteBackward() })
+        let host = UIHostingController(rootView: panel)
+        addChild(host)
+        host.view.backgroundColor = .clear
+        host.view.translatesAutoresizingMaskIntoConstraints = false
+        view.addSubview(host.view)
+        let height = view.heightAnchor.constraint(equalToConstant: 238)
+        height.priority = .defaultHigh
+        NSLayoutConstraint.activate([height,
+            host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
+            host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
+            host.view.topAnchor.constraint(equalTo: view.topAnchor),
+            host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)])
+        host.didMove(toParent: self)
+        NotificationCenter.default.addObserver(self, selector: #selector(interrupt),
+            name: AVAudioSession.interruptionNotification, object: nil)
+    }
+    @objc private func interrupt() { session.cancel(); original = nil }
+    override func viewWillDisappear(_ animated: Bool) {
+        interrupt()
+        super.viewWillDisappear(animated)
+    }
+    override func textWillChange(_ textInput: UITextInput?) { if session.active { interrupt() } }
+    override func selectionWillChange(_ textInput: UITextInput?) { if session.active { interrupt() } }
+}
