@@ -31,6 +31,7 @@ struct Panel: View {
     var globe: (() -> Globe?)? = nil
     var delete: (() -> Void)? = nil
     private var recording: Bool { session.phase == .recording }
+    private var meterActive: Bool { session.phase == .starting || recording }
     private var reviewing: Bool {
         if case .review = session.phase { return true }
         return false
@@ -43,8 +44,7 @@ struct Panel: View {
         case .recording:
             String(format: "%02d:%02d", session.seconds / 60, session.seconds % 60)
                 + (session.seconds >= Clip.limit - 10 ? " / 01:00" : "")
-        case .stopping: "Stopping…"
-        case .processing: "Transcribing on device…"
+        case .stopping, .processing: "Finishing…"
         case .review: "1 min limit · Tap to insert"
         case .error(let message): message
         }
@@ -65,11 +65,11 @@ struct Panel: View {
             recordButton
                 .frame(maxWidth: .infinity)
                 .background {
-                    if session.phase == .ready || session.phase == .starting || recording {
+                    if session.phase == .ready || meterActive || busy {
                         LevelMeter(levels: session.levels, recording: recording,
                                    buttonRadius: Self.buttonDiameter / 2,
-                                   highlight: session.phase == .ready ? 0 : 1)
-                            .animation(.easeOut(duration: 0.2), value: session.phase == .ready)
+                                   highlight: meterActive ? 1 : 0)
+                            .animation(.easeOut(duration: 0.2), value: meterActive)
                             .padding(.horizontal, 18)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
@@ -143,27 +143,32 @@ struct Panel: View {
             Circle().fill(.clear)
                 .frame(width: Self.buttonDiameter, height: Self.buttonDiameter)
                 .glassEffect(.regular.interactive(), in: .circle)
-                .overlay {
-                    if busy || session.phase == .starting {
-                        ProgressView().tint(.primary).scaleEffect(1.6)
-                    } else if recording {
-                        RoundedRectangle(cornerRadius: 10, style: .continuous)
-                            .fill(.red).frame(width: 44, height: 44)
-                    } else if reviewing {
-                        Image(systemName: "checkmark")
-                            .font(.system(size: 44, weight: .semibold))
-                            .foregroundStyle(.primary)
-                    } else {
-                        Image(systemName: "mic.fill")
-                            .font(.system(size: 48, weight: .medium))
-                            .foregroundStyle(.primary)
-                    }
-                }
                 .padding(2)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
         .disabled(busy)
+        // Keep the glyph outside the glass button's press/release animation.
+        .overlay {
+            ZStack {
+                if session.phase == .starting {
+                    ProgressView().tint(.primary).scaleEffect(1.6)
+                } else if recording {
+                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                        .fill(.red).frame(width: 44, height: 44)
+                } else if reviewing {
+                    Image(systemName: "checkmark")
+                        .font(.system(size: 44, weight: .semibold))
+                } else {
+                    Image(systemName: "mic.fill")
+                        .font(.system(size: 48, weight: .medium))
+                }
+            }
+            .foregroundStyle(.primary)
+            .transaction { $0.animation = nil }
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+        }
         .accessibilityLabel(recording ? "Stop and insert" : reviewing ? "Insert transcript" :
                             session.phase == .starting ? "Cancel startup" : busy ? status : "Record")
     }
