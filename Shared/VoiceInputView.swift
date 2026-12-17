@@ -4,17 +4,11 @@ import UIKit
 final class VoiceInputView: UIInputView {
     private weak var controls: UIView?
     private static let entranceKey = "voiceControlsEntrance"
-    private static let offset: CGFloat = 4
     private var entrancePending = false
 
     func prepareEntrance() {
-        guard let controls else { return }
         entrancePending = true
-        controls.layer.removeAnimation(forKey: Self.entranceKey)
-        UIView.performWithoutAnimation {
-            controls.alpha = 0
-            controls.transform = CGAffineTransform(translationX: 0, y: Self.offset)
-        }
+        controls?.layer.removeAnimation(forKey: Self.entranceKey)
     }
 
     func showControls(reduceMotion: Bool) {
@@ -22,26 +16,15 @@ final class VoiceInputView: UIInputView {
         entrancePending = false
         let layer = controls.layer
         layer.removeAnimation(forKey: Self.entranceKey)
-        UIView.performWithoutAnimation {
-            controls.alpha = 1
-            controls.transform = .identity
-        }
         guard !reduceMotion else { return }
 
-        // Animate only presentation. Keep the real frames and hit targets ready from the first tap.
-        let fade = CABasicAnimation(keyPath: "opacity")
-        fade.fromValue = 0
-        fade.toValue = 1
+        // The system may already be showing a snapshot. Never fade visible controls back to zero.
         let settle = CABasicAnimation(keyPath: "transform.translation.y")
-        settle.fromValue = Self.offset
+        settle.fromValue = 4
         settle.toValue = 0
-        let entrance = CAAnimationGroup()
-        entrance.duration = 0.15
-        fade.duration = entrance.duration
-        settle.duration = entrance.duration
-        entrance.animations = [fade, settle]
-        entrance.timingFunction = CAMediaTimingFunction(name: .easeOut)
-        layer.add(entrance, forKey: Self.entranceKey)
+        settle.duration = 0.15
+        settle.timingFunction = CAMediaTimingFunction(name: .easeOut)
+        layer.add(settle, forKey: Self.entranceKey)
     }
 
     override var intrinsicContentSize: CGSize {
