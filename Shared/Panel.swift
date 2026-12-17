@@ -27,6 +27,7 @@ struct Globe: UIViewRepresentable {
 struct Panel: View {
     static let height: CGFloat = 236
     private static let buttonDiameter: CGFloat = 120
+    private static let cornerInset: CGFloat = 20.5
     @ObservedObject var session: Session
     var globe: (() -> Globe?)? = nil
     var delete: (() -> Void)? = nil
@@ -53,7 +54,6 @@ struct Panel: View {
         switch session.phase {
         case .recording, .stopping, .review: "Discard recording"
         case .processing: "Cancel transcription"
-        case .error: "Dismiss error"
         default: "Cancel"
         }
     }
@@ -82,10 +82,11 @@ struct Panel: View {
                 statusLabel
                     .font(.subheadline.weight(.medium))
                     .frame(height: 30)
-                    .padding(.horizontal, 12)
+                    .padding(.horizontal, Self.cornerInset + 44)
                     .allowsHitTesting(false)
             }
         }
+        .overlay(alignment: .top) { cornerControls }
         .background(CaptureSurface(session: session))
         .sensoryFeedback(.selection, trigger: recording)
         .onDisappear { session.cancel() }
@@ -115,36 +116,39 @@ struct Panel: View {
     }
 
     private var header: some View {
-        HStack(spacing: 0) {
-            Group {
-                if session.phase != .ready {
-                    Button { session.cancel() } label: {
-                        Image(systemName: "xmark").font(.title3.weight(.medium))
-                            .frame(width: 44, height: 44).contentShape(Rectangle())
-                    }.accessibilityLabel(cancelLabel)
-                } else if let key = globe?() { key }
-                else { Color.clear }
-            }.frame(width: 44, height: 44)
-            Group {
-                if session.preview.isEmpty {
-                    statusLabel.font(.body.weight(recording ? .semibold : .medium))
-                } else {
-                    TranscriptPreview(text: session.preview)
-                }
-            }.frame(maxWidth: .infinity)
-            Group {
-                if session.phase != .ready, let key = globe?() { key }
-                else if !session.active, let delete {
-                    Button(action: delete) {
-                        Image(systemName: "delete.left").font(.title2)
-                            .frame(width: 44, height: 44).contentShape(Rectangle())
-                    }.accessibilityLabel("Delete backward")
-                } else { Color.clear }
-            }.frame(width: 44, height: 44)
+        Group {
+            if session.preview.isEmpty {
+                statusLabel.font(.body.weight(recording ? .semibold : .medium))
+            } else {
+                TranscriptPreview(text: session.preview)
+            }
         }
-        .padding(.horizontal, 11)
-        .tint(.primary)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, Self.cornerInset + 44)
         .frame(height: 44)
+    }
+
+    private var cornerControls: some View {
+        HStack(spacing: 0) {
+            if let key = globe?() {
+                key.frame(width: 44, height: 44)
+            }
+            Spacer(minLength: 0)
+            if session.active {
+                Button { session.cancel() } label: {
+                    Image(systemName: "trash").font(.title2)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }.accessibilityLabel(cancelLabel)
+            } else if let delete {
+                Button(action: delete) {
+                    Image(systemName: "delete.left").font(.title2)
+                        .frame(width: 44, height: 44).contentShape(Rectangle())
+                }.accessibilityLabel("Delete backward")
+            }
+        }
+        .tint(.primary)
+        .padding(.horizontal, Self.cornerInset)
+        .padding(.top, 3)
     }
 
     private var recordButton: some View {
