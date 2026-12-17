@@ -35,22 +35,22 @@ final class VoiceTests: XCTestCase {
         XCTAssertTrue(panel.hitTest(center, with: nil) === target)
     }
 
-    @MainActor func testKeyboardStaysAt235PointsBeforeAndAfterEmbeddingAcrossWidths() {
+    @MainActor func testKeyboardStaysAt236PointsBeforeAndAfterEmbeddingAcrossWidths() {
         let panel = VoiceInputView.makePanel()
-        XCTAssertEqual(panel.bounds.height, 235)
-        XCTAssertEqual(panel.intrinsicContentSize.height, 235)
+        XCTAssertEqual(panel.bounds.height, 236)
+        XCTAssertEqual(panel.intrinsicContentSize.height, 236)
         let host = UIHostingController(rootView: Panel(session: Session()))
         panel.embed(host)
         XCTAssertEqual(panel.intrinsicContentSize.width, UIView.noIntrinsicMetric)
-        XCTAssertEqual(panel.intrinsicContentSize.height, 235)
+        XCTAssertEqual(panel.intrinsicContentSize.height, 236)
         for width: CGFloat in [375, 402, 430] {
-            XCTAssertEqual(host.sizeThatFits(in: CGSize(width: width, height: 500)).height, 235)
+            XCTAssertEqual(host.sizeThatFits(in: CGSize(width: width, height: 500)).height, 236)
             let size = panel.systemLayoutSizeFitting(
                 CGSize(width: width, height: 0),
                 withHorizontalFittingPriority: .required,
                 verticalFittingPriority: .fittingSizeLevel
             )
-            XCTAssertEqual(size, CGSize(width: width, height: 235))
+            XCTAssertEqual(size, CGSize(width: width, height: 236))
         }
     }
 
@@ -110,7 +110,7 @@ final class VoiceTests: XCTestCase {
         XCTAssertEqual(session.phase, .recording)
         let host = UIHostingController(rootView: Panel(session: session))
         for width: CGFloat in [320, 375, 402, 430] {
-            XCTAssertEqual(host.sizeThatFits(in: CGSize(width: width, height: 500)).height, 235)
+            XCTAssertEqual(host.sizeThatFits(in: CGSize(width: width, height: 500)).height, 236)
         }
         session.cancel()
         try await Task.sleep(for: .milliseconds(150))

@@ -25,7 +25,7 @@ struct Globe: UIViewRepresentable {
 }
 
 struct Panel: View {
-    static let height: CGFloat = 235
+    static let height: CGFloat = 236
     private static let buttonDiameter: CGFloat = 120
     @ObservedObject var session: Session
     var globe: (() -> Globe?)? = nil
