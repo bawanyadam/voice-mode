@@ -1,17 +1,5 @@
 import SwiftUI
 import WebKit
-import AVFoundation
-
-enum Preferences {
-    static var shared: UserDefaults? {
-        guard let id = Bundle.main.object(forInfoDictionaryKey: "SharedGroup") as? String else { return nil }
-        return UserDefaults(suiteName: id)
-    }
-    static var advance: Bool {
-        get { shared?.bool(forKey: "advance") ?? false }
-        set { shared?.set(newValue, forKey: "advance") }
-    }
-}
 
 @MainActor final class Session: NSObject, ObservableObject, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler {
     enum Phase: Equatable { case ready, starting, recording, stopping, processing, error(String) }
@@ -75,9 +63,6 @@ enum Preferences {
                 return
             }
             #endif
-            guard AVAudioApplication.shared.recordPermission == .granted else {
-                fail("Allow the mic in Voice Keyboard first."); return
-            }
             guard let surface, surface.window != nil,
                   let url = Bundle.main.url(forResource: "Capture", withExtension: "html"),
                   let html = try? String(contentsOf: url, encoding: .utf8) else {
@@ -163,7 +148,9 @@ enum Preferences {
             guard targetValid() else { cancel(); return }
             releaseMic()
             recognize(clip)
-        default: fail("Mic interrupted. Check access and retry.")
+        case "denied": fail("WebKit denied microphone access.")
+        case "unavailable": fail("WebKit couldn’t open the microphone.")
+        default: fail("Microphone interrupted. Tap to retry.")
         }
     }
 

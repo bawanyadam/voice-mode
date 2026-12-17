@@ -41,6 +41,14 @@ final class VoiceTests: XCTestCase {
         XCTAssertEqual(session.phase, .error("No speech detected."))
     }
 
+    @MainActor func testKeyboardReachesCaptureSetupWithoutAppPermissionPreflight() {
+        let session = Session()
+        session.validateStart = { nil } // Full Access is enabled.
+        session.tap()
+        // No window in this test. Startup must reach the capture surface check.
+        XCTAssertEqual(session.phase, .error("Microphone unavailable."))
+    }
+
     @MainActor func testAccessRequired() {
         let session = Session()
         session.validateStart = { "Permission required" }

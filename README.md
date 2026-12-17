@@ -14,11 +14,11 @@ The shared **VoiceInput** scheme builds the keyboard and containing app. Run `xc
 
 ## Later hardware validation
 
-No physical-device validation yet. WebKit capture in a keyboard is experimental and can fail on any iOS version. Apple SpeechTranscriber availability inside the extension and real-world accuracy are also unverified.
+The in-app microphone test worked on an iPhone 17 running iOS 27.3. WebKit capture in a keyboard is experimental and can fail on any iOS version. Apple SpeechTranscriber availability inside the extension and real-world accuracy are also unverified.
 
-1. Select a development team for both targets. If necessary, change both bundle IDs and GROUP_ID in project.yml to unique registered values, regenerate, and provision the same App Group on both targets.
+1. Select a development team for both targets. If necessary, change both bundle IDs in project.yml to unique registered values and regenerate.
 2. In the app, grant microphone access and prepare US English while online. Only model preparation may require a download. The in-app preview on hardware tests actual audio and replaces the scratch message.
-3. Add Voice Keyboard in Settings → General → Keyboard → Keyboards. Enable Allow Full Access. This grants network capability. The capture page is bundled and blocks network requests. No audio or transcripts are written to the group container. The shared preference controls advancing to the next keyboard.
+3. Add Voice Keyboard in Settings → General → Keyboard → Keyboards. Enable Allow Full Access. This grants network capability. The capture page is bundled and blocks network requests. Use the globe to switch keyboards manually. No App Group is required.
 4. With the app closed, use the globe in Notes. Check that selection alone leaves the mic off. Tap, wait for the red stop square, speak, pause, then tap again. Confirm the microphone turns off before the text appears once. Nothing should send. The safety limit is 60 seconds. Cancel with ×.
 5. Try Messages, Mail and ChatGPT in airplane mode. Test interruptions, switching apps, moving the cursor, changing fields, locking, denying permissions and cancelling during recognition. Verify the mic stops and no delayed text appears. Document identity and cursor context checks are best effort. Secure fields, phone pads and apps blocking third-party keyboards cannot use this keyboard.
 6. Before relying on it, compare short texts against Eloquent, measure startup and finish latency, and check repeated sessions for memory termination without a debugger.

@@ -67,3 +67,12 @@ test('heartbeat expiry stops capture', async () => {
     page.tick();
     assert.deepEqual(events, ['request', 'stopped', 'closed', 'error']);
 });
+
+test('distinguishes WebKit permission denial from hardware failure', async () => {
+    for (const [name, expected] of [['NotAllowedError', 'denied'], ['NotReadableError', 'unavailable']]) {
+        const { page, events } = setup();
+        page.navigator.mediaDevices.getUserMedia = async () => { throw {name}; };
+        await page.begin();
+        assert.deepEqual(events, [expected]);
+    }
+});

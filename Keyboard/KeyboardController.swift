@@ -20,6 +20,8 @@ final class KeyboardController: UIInputViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         hasDictationKey = true
+        // The extension's native recording status doesn't reflect the app's grant.
+        // WebKit checks microphone authorization when the user taps Record.
         session.validateStart = { [weak self] in
             guard let self, hasFullAccess else { return "Enable Allow Full Access in Settings." }
             original = Target(textDocumentProxy)
@@ -33,7 +35,6 @@ final class KeyboardController: UIInputViewController {
             guard let self else { return }
             original = nil
             textDocumentProxy.insertText(text)
-            if Preferences.advance { advanceToNextInputMode() }
         }
         let panel = Panel(session: session, globe: { [weak self] in
             guard let self, needsInputModeSwitchKey else { return nil }

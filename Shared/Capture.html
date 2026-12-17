@@ -43,7 +43,11 @@ async function begin() {
         };
         source.connect(node);
         node.connect(ctx.destination);
-    } catch { abort(); }
+    } catch (error) {
+        if (current === session) {
+            endCapture(error.name === 'NotAllowedError' ? 'denied' : 'unavailable');
+        }
+    }
 }
 window.addEventListener('pagehide', () => endCapture('error'));
 document.addEventListener('visibilitychange', () => { if (document.hidden) endCapture('error'); });

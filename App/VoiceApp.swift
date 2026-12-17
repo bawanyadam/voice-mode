@@ -19,7 +19,6 @@ struct Setup: View {
     @State private var ready = false
     @State private var working = false
     @State private var error = ""
-    @State private var advance = Preferences.advance
     @State private var message = ""
     @State private var showTest = false
 
@@ -45,8 +44,6 @@ struct Setup: View {
                 Section("Add the keyboard") {
                     Text("In Settings → General → Keyboard → Keyboards, tap Add New Keyboard and choose Voice Keyboard.")
                     Text("Select Voice Keyboard again and enable Allow Full Access for the microphone workaround. This also permits network access. This keyboard sends no recordings or text.")
-                    Toggle("Advance after insertion", isOn: $advance)
-                        .onChange(of: advance) { Preferences.advance = advance }
                 }
                 Section {
                     TextField("Try the keyboard here", text: $message, axis: .vertical).lineLimit(2...5)
@@ -69,6 +66,11 @@ struct Setup: View {
                 .onAppear {
                     #if targetEnvironment(simulator)
                     session.simulate = true
+                    #else
+                    session.validateStart = {
+                        AVAudioApplication.shared.recordPermission == .granted
+                            ? nil : "Allow the mic in Voice Keyboard first."
+                    }
                     #endif
                     session.insert = { message = $0 }
                 }
