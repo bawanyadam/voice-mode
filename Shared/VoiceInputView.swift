@@ -2,8 +2,7 @@ import SwiftUI
 import UIKit
 
 final class VoiceInputView: UIInputView {
-    private weak var host: UIHostingController<Panel>?
-    private var controls: UIView? { host?.viewIfLoaded }
+    private weak var controls: UIView?
     private static let entranceKey = "voiceControlsEntrance"
     private var entrancePending = false
 
@@ -29,23 +28,25 @@ final class VoiceInputView: UIInputView {
     }
 
     override var intrinsicContentSize: CGSize {
-        CGSize(width: UIView.noIntrinsicMetric,
-               height: controls?.intrinsicContentSize.height ?? UIView.noIntrinsicMetric)
+        CGSize(width: UIView.noIntrinsicMetric, height: Panel.height)
     }
 
     static func makePanel() -> VoiceInputView {
-        let panel = VoiceInputView(frame: .zero, inputViewStyle: .keyboard)
+        let frame = CGRect(x: 0, y: 0, width: 0, height: Panel.height)
+        let panel = VoiceInputView(frame: frame, inputViewStyle: .keyboard)
         panel.allowsSelfSizing = true
+        let height = panel.heightAnchor.constraint(equalToConstant: Panel.height)
+        height.priority = UILayoutPriority(999)
+        height.isActive = true
         return panel
     }
 
     func embed(_ host: UIHostingController<Panel>) {
-        host.sizingOptions = .intrinsicContentSize
         let content = host.view!
         content.backgroundColor = .clear
         content.isOpaque = false
         content.translatesAutoresizingMaskIntoConstraints = false
-        self.host = host
+        controls = content
         prepareEntrance()
         addSubview(content)
         NSLayoutConstraint.activate([
@@ -54,15 +55,5 @@ final class VoiceInputView: UIInputView {
             content.topAnchor.constraint(equalTo: topAnchor),
             content.bottomAnchor.constraint(equalTo: bottomAnchor)
         ])
-        invalidateIntrinsicContentSize()
-        frame.size.height = content.intrinsicContentSize.height
-    }
-
-    func updateLayout(_ layout: VoicePanelLayout) {
-        guard let host, host.rootView.layout != layout else { return }
-        host.rootView.layout = layout
-        host.view.invalidateIntrinsicContentSize()
-        invalidateIntrinsicContentSize()
-        setNeedsLayout()
     }
 }

@@ -41,7 +41,7 @@ final class KeyboardController: UIInputViewController {
             original = nil
             textDocumentProxy.insertText(text)
         }
-        let panel = Panel(session: session, layout: fieldLayout, globe: { [weak self] in
+        let panel = Panel(session: session, globe: { [weak self] in
             guard let self, needsInputModeSwitchKey else { return nil }
             return Globe(owner: self)
         }, delete: { [weak self] in self?.textDocumentProxy.deleteBackward() })
@@ -52,22 +52,6 @@ final class KeyboardController: UIInputViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(interrupt),
             name: AVAudioSession.interruptionNotification, object: nil)
     }
-
-    private var fieldLayout: VoicePanelLayout {
-        let proxy = textDocumentProxy
-        return .forField(type: proxy.keyboardType, autocorrection: proxy.autocorrectionType)
-    }
-
-    override func viewWillAppear(_ animated: Bool) {
-        super.viewWillAppear(animated)
-        keyboardView.updateLayout(fieldLayout)
-    }
-
-    override func textDidChange(_ textInput: UITextInput?) {
-        super.textDidChange(textInput)
-        if !session.active { keyboardView.updateLayout(fieldLayout) }
-    }
-
     override func viewIsAppearing(_ animated: Bool) {
         super.viewIsAppearing(animated)
         // Resolve the initial host bounds without animating from a temporary size.
