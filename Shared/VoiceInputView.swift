@@ -2,7 +2,8 @@ import SwiftUI
 import UIKit
 
 final class VoiceInputView: UIInputView {
-    private weak var controls: UIView?
+    private weak var host: UIHostingController<Panel>?
+    private var controls: UIView? { host?.viewIfLoaded }
     private static let entranceKey = "voiceControlsEntrance"
     private var entrancePending = false
 
@@ -44,7 +45,7 @@ final class VoiceInputView: UIInputView {
         content.backgroundColor = .clear
         content.isOpaque = false
         content.translatesAutoresizingMaskIntoConstraints = false
-        controls = content
+        self.host = host
         prepareEntrance()
         addSubview(content)
         NSLayoutConstraint.activate([
@@ -55,5 +56,13 @@ final class VoiceInputView: UIInputView {
         ])
         invalidateIntrinsicContentSize()
         frame.size.height = content.intrinsicContentSize.height
+    }
+
+    func updateLayout(_ layout: VoicePanelLayout) {
+        guard let host, host.rootView.layout != layout else { return }
+        host.rootView.layout = layout
+        host.view.invalidateIntrinsicContentSize()
+        invalidateIntrinsicContentSize()
+        setNeedsLayout()
     }
 }

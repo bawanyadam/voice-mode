@@ -68,6 +68,31 @@ final class VoiceTests: XCTestCase {
         XCTAssertNil(host.view.layer.animation(forKey: "voiceControlsEntrance"))
     }
 
+    func testFieldHeightHints() {
+        XCTAssertEqual(VoicePanelLayout.forField(type: .default, autocorrection: .default), .standard)
+        XCTAssertEqual(VoicePanelLayout.forField(type: nil, autocorrection: nil), .standard)
+        XCTAssertEqual(VoicePanelLayout.forField(type: .default, autocorrection: .no), .compact)
+        for type: UIKeyboardType in [.URL, .emailAddress, .numberPad, .decimalPad, .webSearch] {
+            XCTAssertEqual(VoicePanelLayout.forField(type: type, autocorrection: .default), .compact)
+        }
+    }
+
+    @MainActor func testKeyboardRefitsWhenMovingBetweenFields() {
+        let panel = VoiceInputView.makePanel()
+        let host = UIHostingController(rootView: Panel(session: Session(), layout: .standard))
+        panel.embed(host)
+        for (layout, height): (VoicePanelLayout, CGFloat) in [(.standard, 236), (.compact, 192), (.standard, 236)] {
+            panel.updateLayout(layout)
+            XCTAssertEqual(panel.intrinsicContentSize.height, height, accuracy: 0.5)
+            let size = panel.systemLayoutSizeFitting(
+                CGSize(width: 402, height: 0),
+                withHorizontalFittingPriority: .required,
+                verticalFittingPriority: .fittingSizeLevel
+            )
+            XCTAssertEqual(size.height, height, accuracy: 0.5)
+        }
+    }
+
     @MainActor func testKeyboardFitsCompactControlsAcrossWidths() {
         let panel = VoiceInputView.makePanel()
         XCTAssertTrue(panel.allowsSelfSizing)

@@ -24,8 +24,22 @@ struct Globe: UIViewRepresentable {
     func updateUIView(_ view: UIButton, context: Context) {}
 }
 
+enum VoicePanelLayout {
+    case compact, standard
+
+    // UIKit exposes field traits, not whether the previous keyboard displayed suggestions.
+    static func forField(type: UIKeyboardType?, autocorrection: UITextAutocorrectionType?) -> Self {
+        guard autocorrection != .no else { return .compact }
+        switch type ?? .default {
+        case .default, .twitter, .asciiCapable: return .standard
+        default: return .compact
+        }
+    }
+}
+
 struct Panel: View {
     @ObservedObject var session: Session
+    var layout: VoicePanelLayout = .compact
     var globe: (() -> Globe?)? = nil
     var delete: (() -> Void)? = nil
     private var recording: Bool { session.phase == .recording }
@@ -41,7 +55,8 @@ struct Panel: View {
         }
     }
     var body: some View {
-        let wave: CGFloat = 16
+        // Use the prediction row's 44 points above the mic so its reach stays constant.
+        let wave: CGFloat = layout == .standard ? 40 : 16
         let diameter: CGFloat = 92
         VStack(spacing: 4) {
             HStack(spacing: 0) {
@@ -66,6 +81,7 @@ struct Panel: View {
                     } else { Color.clear }
                 }.frame(width: 44, height: 44)
             }.font(.title2).tint(.primary).frame(height: 44)
+                .padding(.top, layout == .standard ? 12 : 0)
             Color.clear.frame(height: wave).overlay {
                 if recording {
                     HStack(spacing: 4) {
@@ -75,6 +91,7 @@ struct Panel: View {
                     }
                 }
             }.accessibilityHidden(true)
+                .padding(.bottom, layout == .standard ? 8 : 0)
             Button { session.tap() } label: {
                 ZStack {
                     Circle().fill(recording ? Color.red : Color.primary)

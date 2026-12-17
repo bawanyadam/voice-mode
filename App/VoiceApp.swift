@@ -20,6 +20,7 @@ struct Setup: View {
     @State private var working = false
     @State private var error = ""
     @State private var message = ""
+    @State private var address = ""
     @State private var showTest = false
 
     var body: some View {
@@ -46,9 +47,13 @@ struct Setup: View {
                     Text("Select Voice Keyboard again and enable Allow Full Access for the microphone workaround. This also permits network access. This keyboard sends no recordings or text.")
                 }
                 Section {
-                    TextField("Try the keyboard here", text: $message, axis: .vertical).lineLimit(2...5)
+                    TextField("Message · Standard height", text: $message, axis: .vertical).lineLimit(2...5)
+                    TextField("Web address · Compact height", text: $address)
+                        .keyboardType(.URL)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
                     Button("Preview voice controls", systemImage: "waveform.circle") { showTest = true }
-                } header: { Text("Test message") }
+                } header: { Text("Test keyboard height") }
                 footer: { Text("Hold the globe to switch keyboards. Tap once to record, then again to insert. Recording stops at one minute.") }
             }.navigationTitle("Voice Keyboard")
             .sheet(isPresented: $showTest) {
