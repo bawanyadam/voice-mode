@@ -2,8 +2,9 @@ import SwiftUI
 import WebKit
 
 @MainActor final class Session: NSObject, ObservableObject, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler {
-    enum Phase: Equatable { case ready, starting, recording, stopping, processing, error(String) }
+    enum Phase: Equatable { case ready, starting, recording, stopping, processing, review(String), error(String) }
     @Published private(set) var phase = Phase.ready
+    @Published private(set) var preview = ""
     @Published private(set) var seconds = 0
     @Published private(set) var levels = Array(repeating: Float(0), count: 29)
     var validateStart: () -> String? = { nil }
@@ -13,6 +14,9 @@ import WebKit
     private var web: WKWebView?
     private var clip = Clip()
     private var generation = UUID()
+    private var audioFeed: AsyncStream<Clip>.Continuation?
+    private var live: Task<String, Error>?
+    private var reachedLimit = false
     private var job: Task<Void, Never>?
     private var watchdog: Task<Void, Never>?
     private var lastAudio = Date()
@@ -30,27 +34,15 @@ import WebKit
 
     func tap() {
         switch phase {
-        case .recording:
-            phase = .stopping
-            deadline = Date().addingTimeInterval(2)
-            #if targetEnvironment(simulator)
-            if simulate {
-                simulation?.cancel()
-                simulation = Task { [weak self] in
-                    do { try await Task.sleep(for: .milliseconds(800)) } catch { return }
-                    self?.recognize(Clip())
-                }
-                phase = .processing
-                return
-            }
-            #endif
-            web?.evaluateJavaScript("endCapture()")
+        case .recording: stop(atLimit: false)
+        case .review(let text): commit(text)
         case .starting: cancel()
         case .ready, .error:
             if let problem = validateStart() { fail(problem); return }
             #if targetEnvironment(simulator)
             if simulate {
                 phase = .recording
+                beginPreview()
                 simulation = Task { [weak self] in
                     for tick in 1...600 {
                         do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
@@ -58,7 +50,7 @@ import WebKit
                         seconds = tick / 10
                         levels = Array(levels.dropFirst()) + [.random(in: 0.05...1)]
                     }
-                    self?.tap()
+                    self?.stop(atLimit: true)
                 }
                 return
             }
@@ -69,6 +61,7 @@ import WebKit
                 fail("Microphone unavailable."); return
             }
             phase = .starting
+            beginPreview()
             let config = WKWebViewConfiguration()
             config.websiteDataStore = .nonPersistent()
             config.allowsInlineMediaPlayback = true
@@ -134,45 +127,109 @@ import WebKit
         case "pcm":
             guard phase == .starting || phase == .recording || phase == .stopping,
                   let rate = body["rate"] as? Double, let encoded = body["bytes"] as? String,
-                  let bytes = Data(base64Encoded: encoded),
-                  let level = try? clip.append(bytes, rate: rate) else { fail("Audio interrupted."); return }
-            lastAudio = Date()
-            if phase == .starting {
-                phase = .recording
-                deadline = Date().addingTimeInterval(Double(Clip.limit + 3))
-            }
-            levels = Array(levels.dropFirst()) + [level]
-            seconds = Int(clip.duration)
-            if seconds >= Clip.limit && phase == .recording { tap() }
+                  let bytes = Data(base64Encoded: encoded) else { fail("Audio interrupted."); return }
+            do { try receiveAudio(bytes, rate: rate) }
+            catch { fail("Audio interrupted.") }
         case "done" where phase == .stopping:
-            guard targetValid() else { cancel(); return }
-            releaseMic()
-            recognize(clip)
+            captureEnded()
         case "denied": fail("WebKit denied microphone access.")
         case "unavailable": fail("WebKit couldn’t open the microphone.")
         default: fail("Microphone interrupted. Tap to retry.")
         }
     }
 
-    // Only enter inference after the page confirms its tracks have stopped.
-    func recognize(_ audio: Clip) {
-        clip = Clip()
+    private func beginPreview() {
+        let id = generation
+        let (chunks, feed) = AsyncStream.makeStream(of: Clip.self)
+        audioFeed = feed
+        live = Task { [weak self, engine] in
+            try await engine.transcribe(chunks) { [weak self] text in
+                guard let self, generation == id, phase == .recording else { return }
+                guard targetValid() else { cancel(); return }
+                if preview != text { preview = text }
+            }
+        }
+    }
+
+    func receiveAudio(_ bytes: Data, rate: Double) throws {
+        guard phase == .starting || phase == .recording || phase == .stopping else { return }
+        let start = clip.samples.count
+        let level = try clip.append(bytes, rate: rate)
+        lastAudio = Date()
+        if phase == .starting {
+            phase = .recording
+            deadline = Date().addingTimeInterval(Double(Clip.limit + 3))
+        }
+        // Copy only the new frames so appending to the fallback clip stays inexpensive.
+        if clip.samples.count > start {
+            audioFeed?.yield(Clip(samples: Array(clip.samples[start...]), rate: rate))
+        }
+        levels = Array(levels.dropFirst()) + [level]
+        seconds = Int(clip.duration)
+        if seconds >= Clip.limit { stop(atLimit: true) }
+    }
+
+    private func stop(atLimit: Bool) {
+        guard phase == .recording else { return }
+        reachedLimit = atLimit
+        phase = .stopping
+        deadline = Date().addingTimeInterval(2)
+        #if targetEnvironment(simulator)
+        if simulate {
+            simulation?.cancel()
+            captureEnded()
+            return
+        }
+        #endif
+        web?.evaluateJavaScript("endCapture()")
+    }
+
+    // Only WebKit's stop acknowledgement closes the stream on device. Until then
+    // even a complete phrase is just a preview and may never reach the host.
+    private func captureEnded() {
+        guard phase == .stopping, let live, targetValid() else { cancel(); return }
+        releaseMic()
         phase = .processing
         deadline = Date().addingTimeInterval(20)
+        audioFeed?.finish()
+        audioFeed = nil
         let id = generation
         job = Task { [weak self, engine] in
             do {
-                let text = try await engine.transcribe(audio).trimmingCharacters(in: .whitespacesAndNewlines)
+                let result: String
+                do {
+                    result = try await live.value
+                } catch {
+                    // A live analyzer failure can still be recovered locally after stop.
+                    try Task.checkCancellation()
+                    guard let audio = self?.clip, audio.duration > 0.12 else { throw error }
+                    let replay = AsyncStream<Clip> { $0.yield(audio); $0.finish() }
+                    result = try await engine.transcribe(replay, preview: nil)
+                }
                 guard let self, generation == id, phase == .processing else { return }
                 guard targetValid() else { cancel(); return }
+                let text = result.trimmingCharacters(in: .whitespacesAndNewlines)
                 guard !text.isEmpty else { fail("No speech detected."); return }
-                cancel()
-                insert(text)
+                if reachedLimit {
+                    clip = Clip()
+                    self.live = nil
+                    deadline = .distantFuture
+                    preview = text
+                    phase = .review(text)
+                } else {
+                    commit(text)
+                }
             } catch {
                 guard let self, generation == id else { return }
                 fail((error as? VoiceError)?.message ?? "Transcription failed. Try again.")
             }
         }
+    }
+
+    private func commit(_ text: String) {
+        guard targetValid() else { cancel(); return }
+        cancel()
+        insert(text)
     }
 
     private func releaseMic() {
@@ -191,6 +248,12 @@ import WebKit
         generation = UUID()
         watchdog?.cancel()
         watchdog = nil
+        live?.cancel()
+        live = nil
+        audioFeed?.finish()
+        audioFeed = nil
+        preview = ""
+        reachedLimit = false
         job?.cancel()
         job = nil
         releaseMic()

@@ -7,7 +7,7 @@ struct VoiceError: LocalizedError {
     var errorDescription: String? { message }
 }
 
-struct Clip {
+struct Clip: Sendable {
     var samples = [Float]()
     var rate = 0.0
     var duration: Double { rate > 0 ? Double(samples.count) / rate : 0 }
@@ -29,16 +29,34 @@ struct Clip {
     }
 }
 
-protocol TranscriptionEngine {
-    func transcribe(_ clip: Clip) async throws -> String
+typealias PreviewHandler = @MainActor @Sendable (String) -> Void
+
+protocol TranscriptionEngine: Sendable {
+    func transcribe(_ chunks: AsyncStream<Clip>, preview: PreviewHandler?) async throws -> String
+}
+
+// Apple revises the current phrase until it becomes final. Never append a guess.
+struct Transcript {
+    private(set) var final = ""
+    private var draft = ""
+
+    mutating func update(_ text: String, isFinal: Bool) -> String {
+        if isFinal {
+            final += text
+            draft = ""
+        } else {
+            draft = text
+        }
+        return (final + draft).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 }
 
 struct LocalSpeech: TranscriptionEngine {
-    static func module(install: Bool = false) async throws -> SpeechTranscriber {
+    static func module(install: Bool = false, live: Bool = false) async throws -> SpeechTranscriber {
         guard SpeechTranscriber.isAvailable,
               let locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: "en-US"))
         else { throw VoiceError("English speech recognition unavailable.") }
-        let module = SpeechTranscriber(locale: locale, preset: .transcription)
+        let module = SpeechTranscriber(locale: locale, preset: live ? .progressiveTranscription : .transcription)
         if install, let request = try await AssetInventory.assetInstallationRequest(supporting: [module]) {
             try await request.downloadAndInstall()
         }
@@ -48,13 +66,47 @@ struct LocalSpeech: TranscriptionEngine {
         return module
     }
 
-    func transcribe(_ clip: Clip) async throws -> String {
-        guard clip.duration > 0.12 else { throw VoiceError("Recording too short.") }
-        let module = try await Self.module()
+    func transcribe(_ chunks: AsyncStream<Clip>, preview: PreviewHandler?) async throws -> String {
+        let module = try await Self.module(live: preview != nil)
         let converter = try await AnalyzerInputConverter.converter(compatibleWith: [module])
-        guard let format = AVAudioFormat(standardFormatWithSampleRate: clip.rate, channels: 1)
-        else { throw VoiceError("Audio format unavailable.") }
-        var inputs = [AnalyzerInput]()
+        try Task.checkCancellation()
+        let (inputs, feed) = AsyncStream.makeStream(of: AnalyzerInput.self)
+        let analyzer = SpeechAnalyzer(inputSequence: inputs, modules: [module])
+        return try await withTaskCancellationHandler {
+            async let result = Self.collect(module, preview: preview)
+            do {
+                var format: AVAudioFormat?
+                var duration = 0.0
+                for await chunk in chunks {
+                    try Task.checkCancellation()
+                    if format == nil {
+                        format = AVAudioFormat(standardFormatWithSampleRate: chunk.rate, channels: 1)
+                    }
+                    guard let format, format.sampleRate == chunk.rate else {
+                        throw VoiceError("Audio format unavailable.")
+                    }
+                    duration += chunk.duration
+                    try Self.convert(chunk, format: format, converter: converter, feed: feed)
+                }
+                try Task.checkCancellation()
+                guard duration > 0.12 else { throw VoiceError("Recording too short.") }
+                for input in try converter.flush() { feed.yield(input) }
+                feed.finish()
+                try await analyzer.finalizeAndFinishThroughEndOfInput()
+                return try await result
+            } catch {
+                feed.finish()
+                await analyzer.cancelAndFinishNow()
+                throw error
+            }
+        } onCancel: {
+            feed.finish()
+            Task { await analyzer.cancelAndFinishNow() }
+        }
+    }
+
+    private static func convert(_ clip: Clip, format: AVAudioFormat, converter: AnalyzerInputConverter,
+                                feed: AsyncStream<AnalyzerInput>.Continuation) throws {
         for start in stride(from: 0, to: clip.samples.count, by: 4096) {
             try Task.checkCancellation()
             let n = min(4096, clip.samples.count - start)
@@ -63,33 +115,17 @@ struct LocalSpeech: TranscriptionEngine {
                   let channel = buffer.floatChannelData?[0] else { throw VoiceError("Audio buffer unavailable.") }
             buffer.frameLength = AVAudioFrameCount(n)
             clip.samples.withUnsafeBufferPointer { channel.update(from: $0.baseAddress! + start, count: n) }
-            inputs += try converter.convert(buffer, at: nil)
+            for input in try converter.convert(buffer, at: nil) { feed.yield(input) }
         }
-        inputs += try converter.flush()
-        let sequence = AsyncStream<AnalyzerInput> { continuation in
-            for input in inputs { continuation.yield(input) }
-            continuation.finish()
-        }
-        let analyzer = SpeechAnalyzer(modules: [module])
-        return try await withTaskCancellationHandler {
-            async let result = Self.collect(module)
-            do {
-                try Task.checkCancellation()
-                guard let end = try await analyzer.analyzeSequence(sequence) else { throw VoiceError("No speech detected.") }
-                try await analyzer.finalizeAndFinish(through: end)
-                return try await result
-            } catch {
-                await analyzer.cancelAndFinishNow()
-                throw error
-            }
-        } onCancel: { Task { await analyzer.cancelAndFinishNow() } }
     }
 
-    private static func collect(_ module: SpeechTranscriber) async throws -> String {
-        var text = ""
-        for try await result in module.results where result.isFinal {
-            text += String(result.text.characters)
+    private static func collect(_ module: SpeechTranscriber, preview: PreviewHandler?) async throws -> String {
+        var transcript = Transcript()
+        for try await result in module.results {
+            try Task.checkCancellation()
+            let text = transcript.update(String(result.text.characters), isFinal: result.isFinal)
+            await preview?(text)
         }
-        return text.trimmingCharacters(in: .whitespacesAndNewlines)
+        return transcript.final
     }
 }

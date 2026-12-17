@@ -9,7 +9,16 @@ struct Setup: View {
     @Environment(\.scenePhase) var scene
     #if targetEnvironment(simulator)
     private struct Sample: TranscriptionEngine {
-        func transcribe(_ clip: Clip) async throws -> String { "I’ll be there in ten minutes." }
+        func transcribe(_ chunks: AsyncStream<Clip>, preview: PreviewHandler?) async throws -> String {
+            let sample = "I’ll be there in ten minutes."
+            var words = [Substring]()
+            for word in sample.split(separator: " ") {
+                try await Task.sleep(for: .milliseconds(260))
+                words.append(word)
+                await preview?(words.joined(separator: " "))
+            }
+            return sample
+        }
     }
     @StateObject private var session = Session(engine: Sample())
     #else
@@ -49,7 +58,7 @@ struct Setup: View {
                     TextField("Try the keyboard here", text: $message, axis: .vertical).lineLimit(2...5)
                     Button("Preview voice controls", systemImage: "waveform.circle") { showTest = true }
                 } header: { Text("Test message") }
-                footer: { Text("Hold the globe to switch keyboards. Tap once to record, then again to insert. Recording stops at one minute.") }
+                footer: { Text("Tap once to record and preview your words, then again to insert the final text. At one minute, recording stops and waits for you to confirm.") }
             }.navigationTitle("Voice Keyboard")
             .sheet(isPresented: $showTest) {
                 VStack {

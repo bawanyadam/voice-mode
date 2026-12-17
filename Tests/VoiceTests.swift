@@ -5,14 +5,44 @@ import SwiftUI
 
 private struct Fake: TranscriptionEngine {
     var result = " A short message. "
-    func transcribe(_ clip: Clip) async throws -> String {
+    func transcribe(_ chunks: AsyncStream<Clip>, preview: PreviewHandler?) async throws -> String {
+        await preview?("A provisional guess")
+        for await _ in chunks {}
         // Deliberately return a late result even when cancelled.
         try? await Task.sleep(for: .milliseconds(20))
         return result
     }
 }
 
+private struct StreamProbe: TranscriptionEngine {
+    var failWhileLive = false
+
+    func transcribe(_ chunks: AsyncStream<Clip>, preview: PreviewHandler?) async throws -> String {
+        var samples = 0
+        for await chunk in chunks {
+            samples += chunk.samples.count
+            await preview?("Draft \(samples)")
+            if failWhileLive, preview != nil { throw VoiceError("Interrupted analysis") }
+        }
+        // A late provisional result must not replace a new session's preview.
+        await preview?("Late guess")
+        return "Final \(samples)"
+    }
+}
+
 final class VoiceTests: XCTestCase {
+    func testRevisionsReplaceDraftAndOnlyFinalSegmentsAccumulate() {
+        var transcript = Transcript()
+        XCTAssertEqual(transcript.update("Meet me at ate", isFinal: false), "Meet me at ate")
+        XCTAssertEqual(transcript.update("Meet me at eight", isFinal: false), "Meet me at eight")
+        XCTAssertEqual(transcript.final, "")
+        XCTAssertEqual(transcript.update("Meet me at eight.", isFinal: true), "Meet me at eight.")
+        XCTAssertEqual(transcript.update(" See you", isFinal: false), "Meet me at eight. See you")
+        XCTAssertEqual(transcript.final, "Meet me at eight.")
+        XCTAssertEqual(transcript.update(" See you soon!", isFinal: true), "Meet me at eight. See you soon!")
+        XCTAssertEqual(transcript.final, "Meet me at eight. See you soon!")
+    }
+
     @MainActor func testControlsAreVisibleAndInteractiveOnFirstLayout() throws {
         let panel = VoiceInputView.makePanel()
         let host = UIHostingController(rootView: Panel(session: Session()))
@@ -65,11 +95,87 @@ final class VoiceTests: XCTestCase {
         XCTAssertEqual(clip.duration, 60)
     }
 
+    #if targetEnvironment(simulator)
+    @MainActor private func waitFor(_ condition: () -> Bool, file: StaticString = #filePath,
+                                    line: UInt = #line) async throws {
+        for _ in 0..<100 {
+            if condition() { return }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTFail("Expected session state did not arrive", file: file, line: line)
+    }
+
+    @MainActor func testDraftIsLocalUntilStopAndAllFramesAreIncludedOnce() async throws {
+        let session = Session(engine: StreamProbe())
+        session.simulate = true
+        var output = [String]()
+        session.insert = { output.append($0) }
+        session.tap()
+        let data = Data(count: 2048 * 4)
+        try session.receiveAudio(data, rate: 16000)
+        try await waitFor { session.preview == "Draft 2048" }
+        try session.receiveAudio(data, rate: 16000)
+        try await waitFor { session.preview == "Draft 4096" }
+        XCTAssertTrue(output.isEmpty)
+        let host = UIHostingController(rootView: Panel(session: session))
+        XCTAssertEqual(host.sizeThatFits(in: CGSize(width: 320, height: 500)).height, 236)
+        session.tap()
+        try await waitFor { session.phase == .ready }
+        XCTAssertEqual(output, ["Final 4096"])
+        XCTAssertEqual(session.preview, "")
+    }
+
+    @MainActor func testCancelDropsPreviewAndOldCallbacksDuringNextTake() async throws {
+        let session = Session(engine: StreamProbe())
+        session.simulate = true
+        session.insert = { _ in XCTFail("Cancelled take inserted") }
+        session.tap()
+        try session.receiveAudio(Data(count: 1024 * 4), rate: 8000)
+        try await waitFor { session.preview == "Draft 1024" }
+        session.cancel()
+        session.tap()
+        try await Task.sleep(for: .milliseconds(50))
+        XCTAssertEqual(session.preview, "")
+        XCTAssertEqual(session.phase, .recording)
+        session.cancel()
+    }
+
+    @MainActor func testRecoverFailedLiveStreamOnlyAfterStop() async throws {
+        let session = Session(engine: StreamProbe(failWhileLive: true))
+        session.simulate = true
+        var output = [String]()
+        session.insert = { output.append($0) }
+        session.tap()
+        try session.receiveAudio(Data(count: 2048 * 4), rate: 16000)
+        try await waitFor { session.preview == "Draft 2048" }
+        try session.receiveAudio(Data(count: 2048 * 4), rate: 16000)
+        XCTAssertTrue(output.isEmpty)
+        session.tap()
+        try await waitFor { session.phase == .ready }
+        XCTAssertEqual(output, ["Final 4096"])
+    }
+
+    @MainActor func testMinuteLimitStopsAndWaitsForConfirmation() async throws {
+        let session = Session(engine: StreamProbe())
+        session.simulate = true
+        var output = [String]()
+        session.insert = { output.append($0) }
+        session.tap()
+        try session.receiveAudio(Data(count: 8000 * 60 * 4), rate: 8000)
+        try await waitFor { session.phase == .review("Final 480000") }
+        XCTAssertTrue(output.isEmpty)
+        session.tap()
+        XCTAssertEqual(output, ["Final 480000"])
+        XCTAssertEqual(session.phase, .ready)
+    }
+
     @MainActor func testCancellationAndFocusLoss() async throws {
         for cancel in [true, false] {
             let session = Session(engine: Fake())
             session.insert = { _ in XCTFail("Stale insertion") }
-            session.recognize(Clip())
+            session.simulate = true
+            session.tap()
+            session.tap()
             if cancel { session.cancel() } else { session.targetValid = { false } }
             try await Task.sleep(for: .milliseconds(120))
             XCTAssertEqual(session.phase, .ready)
@@ -79,10 +185,13 @@ final class VoiceTests: XCTestCase {
     @MainActor func testSilence() async throws {
         let session = Session(engine: Fake(result: "  "))
         session.insert = { _ in XCTFail("Inserted silence") }
-        session.recognize(Clip())
+        session.simulate = true
+        session.tap()
+        session.tap()
         try await Task.sleep(for: .milliseconds(120))
         XCTAssertEqual(session.phase, .error("No speech detected."))
     }
+    #endif
 
     @MainActor func testKeyboardReachesCaptureSetupWithoutAppPermissionPreflight() {
         let session = Session()
@@ -131,7 +240,7 @@ final class VoiceTests: XCTestCase {
         session.tap()
         session.tap()
         XCTAssertEqual(session.phase, .processing)
-        try await Task.sleep(for: .milliseconds(1100))
+        try await Task.sleep(for: .milliseconds(150))
         XCTAssertEqual(output, ["A short message."])
         XCTAssertEqual(session.phase, .ready)
     }

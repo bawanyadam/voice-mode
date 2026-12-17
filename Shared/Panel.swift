@@ -31,6 +31,10 @@ struct Panel: View {
     var globe: (() -> Globe?)? = nil
     var delete: (() -> Void)? = nil
     private var recording: Bool { session.phase == .recording }
+    private var reviewing: Bool {
+        if case .review = session.phase { return true }
+        return false
+    }
     private var busy: Bool { session.phase == .processing || session.phase == .stopping }
     private var status: String {
         switch session.phase {
@@ -41,13 +45,14 @@ struct Panel: View {
                 + (session.seconds >= Clip.limit - 10 ? " / 01:00" : "")
         case .stopping: "Stopping…"
         case .processing: "Transcribing on device…"
+        case .review: "1 min limit · Tap to insert"
         case .error(let message): message
         }
     }
 
     private var cancelLabel: String {
         switch session.phase {
-        case .recording, .stopping: "Discard recording"
+        case .recording, .stopping, .review: "Discard recording"
         case .processing: "Cancel transcription"
         case .error: "Dismiss error"
         default: "Cancel"
@@ -73,9 +78,31 @@ struct Panel: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: Self.height)
+        .overlay(alignment: .top) {
+            if !session.preview.isEmpty {
+                statusLabel
+                    .font(.subheadline.weight(.medium))
+                    .frame(height: 30)
+                    .padding(.horizontal, 12)
+                    .allowsHitTesting(false)
+            }
+        }
         .background(CaptureSurface(session: session))
         .sensoryFeedback(.selection, trigger: recording)
         .onDisappear { session.cancel() }
+    }
+
+    private var statusLabel: some View {
+        HStack(spacing: 9) {
+            if recording {
+                Circle().fill(.red).frame(width: 10, height: 10).accessibilityHidden(true)
+            }
+            Text(status)
+                .monospacedDigit()
+                .foregroundStyle(.primary.opacity(recording ? 1 : 0.82))
+                .multilineTextAlignment(.center)
+                .lineLimit(2).minimumScaleFactor(0.7)
+        }
     }
 
     private var header: some View {
@@ -89,16 +116,12 @@ struct Panel: View {
                 } else if let key = globe?() { key }
                 else { Color.clear }
             }.frame(width: 44, height: 44)
-            HStack(spacing: 9) {
-                if recording {
-                    Circle().fill(.red).frame(width: 10, height: 10).accessibilityHidden(true)
+            Group {
+                if session.preview.isEmpty {
+                    statusLabel.font(.body.weight(recording ? .semibold : .medium))
+                } else {
+                    TranscriptPreview(text: session.preview)
                 }
-                Text(status)
-                    .font(.body.weight(recording ? .semibold : .medium))
-                    .monospacedDigit()
-                    .foregroundStyle(.primary.opacity(recording ? 1 : 0.82))
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2).minimumScaleFactor(0.7)
             }.frame(maxWidth: .infinity)
             Group {
                 if session.phase != .ready, let key = globe?() { key }
@@ -126,6 +149,10 @@ struct Panel: View {
                     } else if recording {
                         RoundedRectangle(cornerRadius: 10, style: .continuous)
                             .fill(.red).frame(width: 44, height: 44)
+                    } else if reviewing {
+                        Image(systemName: "checkmark")
+                            .font(.system(size: 44, weight: .semibold))
+                            .foregroundStyle(.primary)
                     } else {
                         Image(systemName: "mic.fill")
                             .font(.system(size: 48, weight: .medium))
@@ -137,7 +164,30 @@ struct Panel: View {
         }
         .buttonStyle(.plain)
         .disabled(busy)
-        .accessibilityLabel(recording ? "Stop and transcribe" : session.phase == .starting ? "Cancel startup" : busy ? status : "Record")
+        .accessibilityLabel(recording ? "Stop and insert" : reviewing ? "Insert transcript" :
+                            session.phase == .starting ? "Cancel startup" : busy ? status : "Record")
+    }
+}
+
+private struct TranscriptPreview: View {
+    let text: String
+
+    var body: some View {
+        // Native multiline head truncation pins the first line. Use the height of
+        // up to two lines as a window onto the end of the full, wrapped text.
+        Text(verbatim: text)
+            .lineLimit(2)
+            .hidden()
+            .frame(maxWidth: .infinity)
+            .overlay(alignment: .bottom) {
+                Text(verbatim: text)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .multilineTextAlignment(.center)
+            }
+            .font(.body)
+            .clipped()
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel("Transcript preview: \(text)")
     }
 }
 
