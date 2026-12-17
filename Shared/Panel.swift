@@ -43,7 +43,6 @@ struct Panel: View {
         case .starting: "Starting microphone…"
         case .recording:
             String(format: "%02d:%02d", session.seconds / 60, session.seconds % 60)
-                + (session.seconds >= Clip.limit - 10 ? " / 01:00" : "")
         case .stopping, .processing: "Finishing…"
         case .review: "1 min limit · Tap to insert"
         case .error(let message): message
@@ -93,16 +92,26 @@ struct Panel: View {
     }
 
     private var statusLabel: some View {
+        // Equal side widths keep elapsed time centered even when the limit appears.
         HStack(spacing: 9) {
             if recording {
                 Circle().fill(.red).frame(width: 10, height: 10).accessibilityHidden(true)
+                    .frame(minWidth: 10, maxWidth: .infinity, alignment: .trailing)
             }
             Text(status)
                 .monospacedDigit()
                 .foregroundStyle(.primary.opacity(recording ? 1 : 0.82))
                 .multilineTextAlignment(.center)
                 .lineLimit(2).minimumScaleFactor(0.7)
+                .layoutPriority(1)
+            if recording {
+                Text(session.seconds >= Clip.limit - 10 ? "/ 01:00" : "")
+                    .monospacedDigit()
+                    .lineLimit(1).minimumScaleFactor(0.5)
+                    .frame(minWidth: 10, maxWidth: .infinity, alignment: .leading)
+            }
         }
+        .accessibilityElement(children: .combine)
     }
 
     private var header: some View {
