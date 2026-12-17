@@ -106,7 +106,7 @@ final class VoiceTests: XCTestCase {
     }
 
     @MainActor func testDraftIsLocalUntilStopAndAllFramesAreIncludedOnce() async throws {
-        let session = Session(engine: StreamProbe())
+        let session = Session(engine: StreamProbe(), previewEnabled: { true })
         session.simulate = true
         var output = [String]()
         session.insert = { output.append($0) }
@@ -126,7 +126,7 @@ final class VoiceTests: XCTestCase {
     }
 
     @MainActor func testCancelDropsPreviewAndOldCallbacksDuringNextTake() async throws {
-        let session = Session(engine: StreamProbe())
+        let session = Session(engine: StreamProbe(), previewEnabled: { true })
         session.simulate = true
         session.insert = { _ in XCTFail("Cancelled take inserted") }
         session.tap()
@@ -141,7 +141,7 @@ final class VoiceTests: XCTestCase {
     }
 
     @MainActor func testRecoverFailedLiveStreamOnlyAfterStop() async throws {
-        let session = Session(engine: StreamProbe(failWhileLive: true))
+        let session = Session(engine: StreamProbe(failWhileLive: true), previewEnabled: { true })
         session.simulate = true
         var output = [String]()
         session.insert = { output.append($0) }
@@ -153,6 +153,36 @@ final class VoiceTests: XCTestCase {
         session.tap()
         try await waitFor { session.phase == .ready }
         XCTAssertEqual(output, ["Final 4096"])
+    }
+
+    @MainActor func testPreviewPreferencePersistsAcrossTakesAndDefaultsOff() async throws {
+        let setting = VoicePreferences(account: UUID().uuidString)
+        let reader = VoicePreferences(account: setting.account)
+        let session = Session(engine: StreamProbe(), previewEnabled: { await reader.isEnabled() })
+        session.simulate = true
+        var output = [String]()
+        session.insert = { output.append($0) }
+
+        for (index, enabled) in [false, true, false].enumerated() {
+            if index > 0 {
+                let saved = await setting.setEnabled(enabled)
+                XCTAssertTrue(saved)
+            }
+            let stored = await reader.isEnabled()
+            XCTAssertEqual(stored, enabled)
+            session.tap()
+            try session.receiveAudio(Data(count: 2048 * 4), rate: 16000)
+            if enabled {
+                try await waitFor { session.preview == "Draft 2048" }
+            } else {
+                try await Task.sleep(for: .milliseconds(50))
+                XCTAssertTrue(session.preview.isEmpty)
+            }
+            XCTAssertEqual(output.count, index)
+            session.tap()
+            try await waitFor { session.phase == .ready }
+            XCTAssertEqual(output, Array(repeating: "Final 2048", count: index + 1))
+        }
     }
 
     @MainActor func testMinuteLimitStopsAndWaitsForConfirmation() async throws {

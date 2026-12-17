@@ -26,7 +26,12 @@ import WebKit
     private var simulation: Task<Void, Never>?
     #endif
     private let engine: TranscriptionEngine
-    init(engine: TranscriptionEngine = LocalSpeech()) { self.engine = engine }
+    private let previewEnabled: () async -> Bool
+    init(engine: TranscriptionEngine = LocalSpeech(),
+         previewEnabled: @escaping () async -> Bool = { await VoicePreferences.livePreview.isEnabled() }) {
+        self.engine = engine
+        self.previewEnabled = previewEnabled
+    }
 
     var active: Bool {
         switch phase { case .ready, .error: false; default: true }
@@ -42,7 +47,7 @@ import WebKit
             #if targetEnvironment(simulator)
             if simulate {
                 phase = .recording
-                beginPreview()
+                beginTranscription()
                 simulation = Task { [weak self] in
                     for tick in 1...600 {
                         do { try await Task.sleep(for: .milliseconds(100)) } catch { return }
@@ -61,7 +66,7 @@ import WebKit
                 fail("Microphone unavailable."); return
             }
             phase = .starting
-            beginPreview()
+            beginTranscription()
             let config = WKWebViewConfiguration()
             config.websiteDataStore = .nonPersistent()
             config.allowsInlineMediaPlayback = true
@@ -138,16 +143,20 @@ import WebKit
         }
     }
 
-    private func beginPreview() {
+    private func beginTranscription() {
         let id = generation
         let (chunks, feed) = AsyncStream.makeStream(of: Clip.self)
         audioFeed = feed
-        live = Task { [weak self, engine] in
-            try await engine.transcribe(chunks) { [weak self] text in
-                guard let self, generation == id, phase == .recording else { return }
-                guard targetValid() else { cancel(); return }
-                if preview != text { preview = text }
-            }
+        let update: PreviewHandler = { [weak self] text in
+            guard let self, generation == id, phase == .recording else { return }
+            guard targetValid() else { cancel(); return }
+            if preview != text { preview = text }
+        }
+        // Read once per take, even if iOS keeps the keyboard alive between apps.
+        live = Task { [engine, previewEnabled] in
+            let handler = await previewEnabled() ? update : nil
+            try Task.checkCancellation()
+            return try await engine.transcribe(chunks, preview: handler)
         }
     }
 

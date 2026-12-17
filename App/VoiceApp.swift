@@ -7,6 +7,9 @@ import AVFoundation
 
 struct Setup: View {
     @Environment(\.scenePhase) var scene
+    @State private var showLiveTranscript = false
+    @State private var updatingPreview = true
+    @State private var previewSaveFailed = false
     #if targetEnvironment(simulator)
     private struct Sample: TranscriptionEngine {
         func transcribe(_ chunks: AsyncStream<Clip>, preview: PreviewHandler?) async throws -> String {
@@ -50,6 +53,15 @@ struct Setup: View {
                     if !error.isEmpty { Text(error).font(.footnote).foregroundStyle(.secondary) }
                 } header: { Text("On-device speech") }
                 footer: { Text("English may need a one-time download. Audio stays in memory and is discarded after transcription.") }
+                Section {
+                    Toggle("Live transcript preview", systemImage: "text.bubble",
+                           isOn: Binding(get: { showLiveTranscript }, set: updatePreview))
+                        .disabled(updatingPreview)
+                    if previewSaveFailed {
+                        Text("Couldn’t save the preview setting. Try again.").foregroundStyle(.secondary)
+                    }
+                } header: { Text("Dictation") }
+                footer: { Text("Show words in the keyboard as you speak. Either way, only the final text is inserted when you stop.") }
                 Section("Add the keyboard") {
                     Text("In Settings → General → Keyboard → Keyboards, tap Add New Keyboard and choose Voice Keyboard.")
                     Text("Select Voice Keyboard again and enable Allow Full Access for the microphone workaround. This also permits network access. This keyboard sends no recordings or text.")
@@ -58,7 +70,7 @@ struct Setup: View {
                     TextField("Try the keyboard here", text: $message, axis: .vertical).lineLimit(2...5)
                     Button("Preview voice controls", systemImage: "waveform.circle") { showTest = true }
                 } header: { Text("Test message") }
-                footer: { Text("Tap once to record and preview your words, then again to insert the final text. At one minute, recording stops and waits for you to confirm.") }
+                footer: { Text("Tap once to record, then again to insert the final text. At one minute, recording stops and waits for you to confirm.") }
             }.navigationTitle("Voice Keyboard")
             .sheet(isPresented: $showTest) {
                 VStack {
@@ -85,12 +97,27 @@ struct Setup: View {
                 }
                 .onDisappear { session.cancel() }
             }
-            .task { refresh() }
+            .task {
+                refresh()
+                showLiveTranscript = await VoicePreferences.livePreview.isEnabled()
+                updatingPreview = false
+            }
             .onChange(of: scene) {
                 if scene == .active { refresh() } else { session.cancel() }
             }
         }
     }
+    private func updatePreview(_ enabled: Bool) {
+        updatingPreview = true
+        showLiveTranscript = enabled
+        Task {
+            let saved = await VoicePreferences.livePreview.setEnabled(enabled)
+            if !saved { showLiveTranscript = !enabled }
+            previewSaveFailed = !saved
+            updatingPreview = false
+        }
+    }
+
     func row(_ title: String, _ icon: String, _ done: Bool) -> some View {
         HStack {
             Label(title, systemImage: icon)
