@@ -35,6 +35,23 @@ protocol TranscriptionEngine: Sendable {
     func transcribe(_ chunks: AsyncStream<Clip>, preview: PreviewHandler?) async throws -> String
 }
 
+// A take supplies one complete clip after Stop, or closes without audio on cancellation.
+struct BatchRecording: Sendable {
+    let stream: AsyncStream<Clip>
+
+    func finishedClip() async throws -> Clip {
+        var iterator = stream.makeAsyncIterator()
+        guard let clip = await iterator.next() else { throw CancellationError() }
+        try Task.checkCancellation()
+        return clip
+    }
+}
+
+protocol BatchTranscriptionEngine: Sendable {
+    func isEnabled() async -> Bool
+    func transcribe(_ recording: BatchRecording, modelReady: @MainActor @Sendable () -> Void) async throws -> String
+}
+
 // Apple revises the current phrase until it becomes final. Never append a guess.
 struct Transcript {
     private(set) var final = ""

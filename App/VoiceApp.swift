@@ -1,11 +1,13 @@
 import SwiftUI
 import AVFoundation
+import OSLog
 
 @main struct VoiceApp: App {
     var body: some Scene { WindowGroup { Setup() } }
 }
 
 struct Setup: View {
+    private static let layoutLog = Logger(subsystem: "com.adamgb.voicekeyboard", category: "KeyboardLayout")
     @Environment(\.scenePhase) var scene
     @State private var showLiveTranscript = false
     @State private var updatingPreview = true
@@ -62,6 +64,14 @@ struct Setup: View {
                     }
                 } header: { Text("Dictation") }
                 footer: { Text("Show words in the keyboard as you speak. Either way, only the final text is inserted when you stop.") }
+                CohereTrialSetting()
+                Section("Transcription test") {
+                    NavigationLink {
+                        SpeechComparisonView()
+                    } label: {
+                        Label("Compare Apple and Cohere", systemImage: "waveform")
+                    }
+                }
                 Section("Add the keyboard") {
                     Text("In Settings → General → Keyboard → Keyboards, tap Add New Keyboard and choose Voice Keyboard.")
                     Text("Select Voice Keyboard again and enable Allow Full Access for the microphone workaround. This also permits network access. This keyboard sends no recordings or text.")
@@ -104,6 +114,11 @@ struct Setup: View {
             }
             .onChange(of: scene) {
                 if scene == .active { refresh() } else { session.cancel() }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardDidChangeFrameNotification)) { notification in
+                guard let frame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect else { return }
+                KeyboardDiagnostics.record("app keyboard frame \(frame)")
+                Self.layoutLog.info("Keyboard frame reported to the app: \(String(describing: frame), privacy: .public)")
             }
         }
     }

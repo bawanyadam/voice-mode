@@ -7,8 +7,12 @@ settings:
     SWIFT_VERSION: '5.0'
     TARGETED_DEVICE_FAMILY: '1'
     PRODUCT_BUNDLE_IDENTIFIER: com.adamgb.voicekeyboard
-    CURRENT_PROJECT_VERSION: 31
+    CURRENT_PROJECT_VERSION: 73
     MARKETING_VERSION: 0.1.0
+packages:
+  FluidAudio:
+    url: https://github.com/FluidInference/FluidAudio.git
+    exactVersion: 0.18.7
 targets:
   VoiceKeyboard:
     type: application
@@ -19,6 +23,8 @@ targets:
         CODE_SIGN_ENTITLEMENTS: VoiceKeyboard.entitlements
     dependencies:
       - target: VoiceInput
+      - package: FluidAudio
+        product: FluidAudio
     info:
       path: App/Info.plist
       properties:
@@ -32,6 +38,28 @@ targets:
     type: app-extension
     platform: iOS
     sources: [Keyboard, Shared]
+    dependencies:
+      - package: FluidAudio
+        product: FluidAudio
+    postBuildScripts:
+      - name: Copy Cohere trial model
+        basedOnDependencyAnalysis: false
+        script: |
+          set -eu
+          destination="${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/CohereNano"
+          if [ -z "${COHERE_TRIAL_MODELS:-}" ]; then
+            /bin/rm -rf "$destination"
+            exit 0
+          fi
+          expected_revision=79acae34e5ca9a7f6c21615788db8fd67305423e
+          if [ "$(/bin/cat "$COHERE_TRIAL_MODELS/.fluidaudio-revision")" != "$expected_revision" ]; then
+            echo "error: COHERE_TRIAL_MODELS must point to the pinned Nano q8 cache."
+            exit 1
+          fi
+          /bin/mkdir -p "$destination"
+          for name in cohere_encoder_v3.mlmodelc cohere_decoder_cache_external_v4.mlmodelc vocab.json; do
+            /usr/bin/ditto "$COHERE_TRIAL_MODELS/$name" "$destination/$name"
+          done
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.adamgb.voicekeyboard.input

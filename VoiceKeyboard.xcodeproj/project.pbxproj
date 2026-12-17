@@ -11,18 +11,28 @@
 		10A17E9F2028ABB1108D8E23 /* VoiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D49B5B4112E86FB35C49B74E /* VoiceTests.swift */; };
 		13F97392D6A1B9CEAD2B9262 /* Capture.html in Resources */ = {isa = PBXBuildFile; fileRef = 9CB3F9A2FF39648D888CFDAF /* Capture.html */; };
 		28A71E69CA53EE8E08779D1D /* SpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 853FB46EBE6DCC3C48D60B7C /* SpeechEngine.swift */; };
+		2C62A8969A0BBEC0855E2BF8 /* CohereSpeech.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58CBCD55C9E56E04E131601 /* CohereSpeech.swift */; };
 		335724B0D1CA16592F7FCE3F /* Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FAF0A1F0E13CE18B7067B42 /* Session.swift */; };
+		4419CB93FD111730FE6A6524 /* KeyboardDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 268DD01E6A178834253E1FB6 /* KeyboardDiagnostics.swift */; };
 		49DD4382F0E201F8E5CFAF85 /* Capture.html in Resources */ = {isa = PBXBuildFile; fileRef = 9CB3F9A2FF39648D888CFDAF /* Capture.html */; };
+		4EEC7152DD7767CF14A72ACD /* KeyboardDiagnostics.swift in Sources */ = {isa = PBXBuildFile; fileRef = 268DD01E6A178834253E1FB6 /* KeyboardDiagnostics.swift */; };
 		62F599EE1D735A1C1777CA82 /* Notices.txt in Resources */ = {isa = PBXBuildFile; fileRef = 6AB427373CD17A1BA1A2A508 /* Notices.txt */; };
 		6CFD96CBE579D26703BC06B8 /* VoiceApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 65AA7D5633F49B40EC85F18F /* VoiceApp.swift */; };
 		724AC75F18A81CD55BED174F /* Panel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B49B26B9E6E548C5FBE420F /* Panel.swift */; };
+		87B51608B1354FF446ADE4F2 /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = A26F42055B24E797069BFAE9 /* FluidAudio */; };
 		967022B040181E996A73DDE8 /* Panel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1B49B26B9E6E548C5FBE420F /* Panel.swift */; };
 		99B8E09E6E79B6F2AB261869 /* VoicePreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EC2BAD54B8C8C1E2014B1C5 /* VoicePreferences.swift */; };
+		A345A056675C7E35DE79747D /* SpeechComparisonView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4CD9B24C7C9B3ADEEAC0956B /* SpeechComparisonView.swift */; };
 		A57CBFAA6397543E40344D4B /* KeyboardController.swift in Sources */ = {isa = PBXBuildFile; fileRef = A40B7EC7A63DEEF5F27C9675 /* KeyboardController.swift */; };
 		AA557A6846F514DE075D0D89 /* VoicePreferences.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EC2BAD54B8C8C1E2014B1C5 /* VoicePreferences.swift */; };
 		AB915D9790893387C41C4DA6 /* SpeechEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 853FB46EBE6DCC3C48D60B7C /* SpeechEngine.swift */; };
 		AC76642AF92306AB96F83A7C /* VoiceInput.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = F758EB7D629D9EE4D3855B89 /* VoiceInput.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		B28B4C92ED776B319F1CAF3D /* CohereKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = 23535F90A2DD514A39684FD0 /* CohereKeyboard.swift */; };
+		B8C27E822EBD3FE75AFAF87E /* FluidAudio in Frameworks */ = {isa = PBXBuildFile; productRef = F718F7D34E6FF59FC64215F2 /* FluidAudio */; };
+		B96ED8A4E85B6919D5FCA44F /* CohereSpeech.swift in Sources */ = {isa = PBXBuildFile; fileRef = C58CBCD55C9E56E04E131601 /* CohereSpeech.swift */; };
 		C616C777E140C50AAACBA1F7 /* VoiceInputView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D77CF3940BB3E3B318A59A08 /* VoiceInputView.swift */; };
+		CF0EFA0AC70A971A638F2A2F /* ComparisonRecorder.swift in Sources */ = {isa = PBXBuildFile; fileRef = 408F7E7B368F28A4E1B65E19 /* ComparisonRecorder.swift */; };
+		E3021636ED021D60CED1828B /* CohereTrialSetting.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7E8117B30154983E8BAD34CB /* CohereTrialSetting.swift */; };
 		F2C843D10A9250BF9605E17F /* Session.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1FAF0A1F0E13CE18B7067B42 /* Session.swift */; };
 /* End PBXBuildFile section */
 
@@ -61,25 +71,53 @@
 		0EC2BAD54B8C8C1E2014B1C5 /* VoicePreferences.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoicePreferences.swift; sourceTree = "<group>"; };
 		1B49B26B9E6E548C5FBE420F /* Panel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Panel.swift; sourceTree = "<group>"; };
 		1FAF0A1F0E13CE18B7067B42 /* Session.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Session.swift; sourceTree = "<group>"; };
+		23535F90A2DD514A39684FD0 /* CohereKeyboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CohereKeyboard.swift; sourceTree = "<group>"; };
+		268DD01E6A178834253E1FB6 /* KeyboardDiagnostics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardDiagnostics.swift; sourceTree = "<group>"; };
 		33B3BE760A3943F4984A3EA8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		408F7E7B368F28A4E1B65E19 /* ComparisonRecorder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComparisonRecorder.swift; sourceTree = "<group>"; };
+		4CD9B24C7C9B3ADEEAC0956B /* SpeechComparisonView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechComparisonView.swift; sourceTree = "<group>"; };
 		50FF26839ED0221D6283BAAE /* VoiceKeyboardTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = VoiceKeyboardTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		65AA7D5633F49B40EC85F18F /* VoiceApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceApp.swift; sourceTree = "<group>"; };
 		6AB427373CD17A1BA1A2A508 /* Notices.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = Notices.txt; sourceTree = "<group>"; };
+		7E8117B30154983E8BAD34CB /* CohereTrialSetting.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CohereTrialSetting.swift; sourceTree = "<group>"; };
 		853FB46EBE6DCC3C48D60B7C /* SpeechEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechEngine.swift; sourceTree = "<group>"; };
 		9CB3F9A2FF39648D888CFDAF /* Capture.html */ = {isa = PBXFileReference; lastKnownFileType = text.html; path = Capture.html; sourceTree = "<group>"; };
 		A1AD0DBDD91982ACC5BEB711 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		A40B7EC7A63DEEF5F27C9675 /* KeyboardController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardController.swift; sourceTree = "<group>"; };
+		C58CBCD55C9E56E04E131601 /* CohereSpeech.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CohereSpeech.swift; sourceTree = "<group>"; };
 		D49B5B4112E86FB35C49B74E /* VoiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceTests.swift; sourceTree = "<group>"; };
 		D77CF3940BB3E3B318A59A08 /* VoiceInputView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceInputView.swift; sourceTree = "<group>"; };
 		F758EB7D629D9EE4D3855B89 /* VoiceInput.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = VoiceInput.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		F79F4F0B66286CC34F9BE534 /* VoiceKeyboard.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = VoiceKeyboard.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
+/* Begin PBXFrameworksBuildPhase section */
+		7F8FAE47169F5A09DBBEAECC /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				B8C27E822EBD3FE75AFAF87E /* FluidAudio in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B1C913F6CEDB9C5FCEDCC1A4 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				87B51608B1354FF446ADE4F2 /* FluidAudio in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
 /* Begin PBXGroup section */
 		39695C92B70657A4FFB30C76 /* App */ = {
 			isa = PBXGroup;
 			children = (
+				7E8117B30154983E8BAD34CB /* CohereTrialSetting.swift */,
+				408F7E7B368F28A4E1B65E19 /* ComparisonRecorder.swift */,
 				A1AD0DBDD91982ACC5BEB711 /* Info.plist */,
+				4CD9B24C7C9B3ADEEAC0956B /* SpeechComparisonView.swift */,
 				65AA7D5633F49B40EC85F18F /* VoiceApp.swift */,
 			);
 			path = App;
@@ -107,6 +145,8 @@
 			isa = PBXGroup;
 			children = (
 				9CB3F9A2FF39648D888CFDAF /* Capture.html */,
+				C58CBCD55C9E56E04E131601 /* CohereSpeech.swift */,
+				268DD01E6A178834253E1FB6 /* KeyboardDiagnostics.swift */,
 				1B49B26B9E6E548C5FBE420F /* Panel.swift */,
 				1FAF0A1F0E13CE18B7067B42 /* Session.swift */,
 				853FB46EBE6DCC3C48D60B7C /* SpeechEngine.swift */,
@@ -119,6 +159,7 @@
 		EB74B0A8B44368F504C970BC /* Keyboard */ = {
 			isa = PBXGroup;
 			children = (
+				23535F90A2DD514A39684FD0 /* CohereKeyboard.swift */,
 				33B3BE760A3943F4984A3EA8 /* Info.plist */,
 				A40B7EC7A63DEEF5F27C9675 /* KeyboardController.swift */,
 			);
@@ -164,6 +205,8 @@
 			buildPhases = (
 				3343C31AD8F71A385A401E9C /* Sources */,
 				B5367FD1C3E8605C3FF94F01 /* Resources */,
+				7F8FAE47169F5A09DBBEAECC /* Frameworks */,
+				BF8FB1AA98667F0EEB15307C /* Copy Cohere trial model */,
 			);
 			buildRules = (
 			);
@@ -171,6 +214,7 @@
 			);
 			name = VoiceInput;
 			packageProductDependencies = (
+				F718F7D34E6FF59FC64215F2 /* FluidAudio */,
 			);
 			productName = VoiceInput;
 			productReference = F758EB7D629D9EE4D3855B89 /* VoiceInput.appex */;
@@ -182,6 +226,7 @@
 			buildPhases = (
 				428DFA0117395DEF6985FF9E /* Sources */,
 				DF841738A3AA45AEB729D5E9 /* Resources */,
+				B1C913F6CEDB9C5FCEDCC1A4 /* Frameworks */,
 				F59CE5B9093BB61A74BF6F2D /* Embed Foundation Extensions */,
 			);
 			buildRules = (
@@ -191,6 +236,7 @@
 			);
 			name = VoiceKeyboard;
 			packageProductDependencies = (
+				A26F42055B24E797069BFAE9 /* FluidAudio */,
 			);
 			productName = VoiceKeyboard;
 			productReference = F79F4F0B66286CC34F9BE534 /* VoiceKeyboard.app */;
@@ -216,6 +262,9 @@
 			);
 			mainGroup = F43C5AECB42C18347426326A;
 			minimizedProjectReferenceProxies = 1;
+			packageReferences = (
+				7DAFB2625A47EFA4554AE46B /* XCRemoteSwiftPackageReference "FluidAudio" */,
+			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = 692595C215D369602D2B308F /* Products */;
 			projectDirPath = "";
@@ -248,6 +297,28 @@
 		};
 /* End PBXResourcesBuildPhase section */
 
+/* Begin PBXShellScriptBuildPhase section */
+		BF8FB1AA98667F0EEB15307C /* Copy Cohere trial model */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputFileListPaths = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Cohere trial model";
+			outputFileListPaths = (
+			);
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\ndestination=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}/CohereNano\"\nif [ -z \"${COHERE_TRIAL_MODELS:-}\" ]; then\n  /bin/rm -rf \"$destination\"\n  exit 0\nfi\nexpected_revision=79acae34e5ca9a7f6c21615788db8fd67305423e\nif [ \"$(/bin/cat \"$COHERE_TRIAL_MODELS/.fluidaudio-revision\")\" != \"$expected_revision\" ]; then\n  echo \"error: COHERE_TRIAL_MODELS must point to the pinned Nano q8 cache.\"\n  exit 1\nfi\n/bin/mkdir -p \"$destination\"\nfor name in cohere_encoder_v3.mlmodelc cohere_decoder_cache_external_v4.mlmodelc vocab.json; do\n  /usr/bin/ditto \"$COHERE_TRIAL_MODELS/$name\" \"$destination/$name\"\ndone\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
 /* Begin PBXSourcesBuildPhase section */
 		2D224227C598823198AA594D /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
@@ -261,7 +332,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				B28B4C92ED776B319F1CAF3D /* CohereKeyboard.swift in Sources */,
+				B96ED8A4E85B6919D5FCA44F /* CohereSpeech.swift in Sources */,
 				A57CBFAA6397543E40344D4B /* KeyboardController.swift in Sources */,
+				4EEC7152DD7767CF14A72ACD /* KeyboardDiagnostics.swift in Sources */,
 				967022B040181E996A73DDE8 /* Panel.swift in Sources */,
 				F2C843D10A9250BF9605E17F /* Session.swift in Sources */,
 				28A71E69CA53EE8E08779D1D /* SpeechEngine.swift in Sources */,
@@ -274,8 +348,13 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				2C62A8969A0BBEC0855E2BF8 /* CohereSpeech.swift in Sources */,
+				E3021636ED021D60CED1828B /* CohereTrialSetting.swift in Sources */,
+				CF0EFA0AC70A971A638F2A2F /* ComparisonRecorder.swift in Sources */,
+				4419CB93FD111730FE6A6524 /* KeyboardDiagnostics.swift in Sources */,
 				724AC75F18A81CD55BED174F /* Panel.swift in Sources */,
 				335724B0D1CA16592F7FCE3F /* Session.swift in Sources */,
+				A345A056675C7E35DE79747D /* SpeechComparisonView.swift in Sources */,
 				AB915D9790893387C41C4DA6 /* SpeechEngine.swift in Sources */,
 				6CFD96CBE579D26703BC06B8 /* VoiceApp.swift in Sources */,
 				00F48D9EAB3EB3F3B21C8CFF /* VoiceInputView.swift in Sources */,
@@ -384,7 +463,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 31;
+				CURRENT_PROJECT_VERSION = 73;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
 				ENABLE_TESTABILITY = YES;
@@ -451,7 +530,7 @@
 				CLANG_WARN_UNREACHABLE_CODE = YES;
 				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 31;
+				CURRENT_PROJECT_VERSION = 73;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				ENABLE_NS_ASSERTIONS = NO;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;
@@ -568,6 +647,30 @@
 			defaultConfigurationName = Debug;
 		};
 /* End XCConfigurationList section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		7DAFB2625A47EFA4554AE46B /* XCRemoteSwiftPackageReference "FluidAudio" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/FluidInference/FluidAudio.git";
+			requirement = {
+				kind = exactVersion;
+				version = 0.18.7;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A26F42055B24E797069BFAE9 /* FluidAudio */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7DAFB2625A47EFA4554AE46B /* XCRemoteSwiftPackageReference "FluidAudio" */;
+			productName = FluidAudio;
+		};
+		F718F7D34E6FF59FC64215F2 /* FluidAudio */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 7DAFB2625A47EFA4554AE46B /* XCRemoteSwiftPackageReference "FluidAudio" */;
+			productName = FluidAudio;
+		};
+/* End XCSwiftPackageProductDependency section */
 	};
 	rootObject = F626CD2105B014B2D60736FA /* Project object */;
 }

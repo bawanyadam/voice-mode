@@ -1,7 +1,29 @@
+import OSLog
 import SwiftUI
 import UIKit
 
+// Build 64 on device: only the 216 → 236 presentation lacked the system's
+// 17-point top gap. Remember the first keyboard frame, not the settled height.
+@MainActor @Observable final class KeyboardPresentation {
+    private(set) var initialHeight: CGFloat?
+    var toolbarInset: CGFloat { initialHeight == 216 ? 17 : 0 }
+
+    func observe(height: CGFloat, screenHeight: CGFloat) {
+        guard initialHeight == nil, height > 0, height < screenHeight else { return }
+        initialHeight = height
+        KeyboardDiagnostics.record("initial keyboard height \(height) toolbar inset \(toolbarInset)")
+    }
+
+    func reset() { initialHeight = nil }
+}
+
 final class VoiceInputView: UIInputView {
+    let presentation = KeyboardPresentation()
+    private var measuring = false
+    private static let layoutLog = Logger(subsystem: "com.adamgb.voicekeyboard", category: "KeyboardLayout")
+    private var lastScreenFrame = CGRect.null
+    private var lastTopInset: CGFloat = -1
+
     override var intrinsicContentSize: CGSize {
         CGSize(width: UIView.noIntrinsicMetric, height: Panel.height)
     }
@@ -14,6 +36,34 @@ final class VoiceInputView: UIInputView {
         height.priority = UILayoutPriority(999)
         height.isActive = true
         return panel
+    }
+
+    func beginPresentation() {
+        presentation.reset()
+        measuring = true
+    }
+
+    func measurePresentation() {
+        guard measuring, let window, bounds.width > 0, bounds.height == window.bounds.height else { return }
+        presentation.observe(height: bounds.height, screenHeight: window.screen.bounds.height)
+    }
+
+    func endPresentation() {
+        measuring = false
+        presentation.reset()
+    }
+
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        measurePresentation()
+        guard let window else { return }
+        let frame = convert(bounds, to: window.screen.coordinateSpace)
+        let topInset = safeAreaInsets.top
+        guard frame != lastScreenFrame || topInset != lastTopInset else { return }
+        lastScreenFrame = frame
+        lastTopInset = topInset
+        KeyboardDiagnostics.record("extension frame \(frame) top inset \(topInset) window \(window.bounds)")
+        Self.layoutLog.info("Extension frame \(String(describing: frame), privacy: .public), top safe-area inset \(topInset, privacy: .public)")
     }
 
     func embed(_ host: UIHostingController<Panel>) {

@@ -1,11 +1,13 @@
 import Foundation
 import Security
 
-// Both targets sign with the same first Keychain access group. Only an opt-in
-// marker is shared. No audio, text or host-app information is stored here.
+// Both targets sign with the same first Keychain access group. Only preference
+// and trial state markers are shared, with no recording or host-app data.
 struct VoicePreferences: Sendable {
     let account: String
     static let livePreview = VoicePreferences(account: "showLiveTranscript")
+    static let cohereTrial = VoicePreferences(account: "useCohereKeyboardTrial")
+    static let cohereInterrupted = VoicePreferences(account: "cohereKeyboardInferenceRunning")
 
     private var query: [String: Any] {
         [kSecClass as String: kSecClassGenericPassword,

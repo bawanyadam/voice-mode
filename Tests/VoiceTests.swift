@@ -30,7 +30,116 @@ private struct StreamProbe: TranscriptionEngine {
     }
 }
 
+private struct BatchProbe: BatchTranscriptionEngine {
+    let fails: Bool
+    var loadDelay: Duration = .zero
+
+    func isEnabled() async -> Bool { true }
+
+    func transcribe(_ recording: BatchRecording, modelReady: @MainActor @Sendable () -> Void) async throws -> String {
+        if loadDelay > .zero { try await Task.sleep(for: loadDelay) }
+        let clip = try await recording.finishedClip()
+        await modelReady()
+        if fails { throw VoiceError("Batch inference failed") }
+        return "Batch \(clip.samples.count)"
+    }
+}
+
+@MainActor private final class ColdBatchProbe: BatchTranscriptionEngine {
+    private(set) var loading = false
+    private(set) var loads = 0
+    private(set) var returned = false
+
+    func isEnabled() async -> Bool { true }
+
+    func transcribe(_ recording: BatchRecording, modelReady: @MainActor @Sendable () -> Void) async throws -> String {
+        loads += 1
+        loading = true
+        // Simulate a model load returning after its task was cancelled.
+        try? await Task.sleep(for: .seconds(30))
+        modelReady()
+        returned = true
+        return "Late batch result"
+    }
+}
+
 final class VoiceTests: XCTestCase {
+    @MainActor func testKeyboardSwitchHighlightsWithoutResizing() throws {
+        var pressed = false
+        let owner = UIInputViewController()
+        let key = KeyboardSwitchKey(owner: owner, pressed: Binding(get: { pressed }, set: { pressed = $0 }))
+        let host = UIHostingController(rootView: key.frame(width: 52, height: 48))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = host
+        window.isHidden = false
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
+        let center = CGPoint(x: host.view.bounds.midX, y: host.view.bounds.midY)
+        let button = try XCTUnwrap(host.view.hitTest(center, with: nil) as? UIButton)
+        let restingFrame = button.frame
+        for state in [true, false] {
+            button.isHighlighted = state
+            button.layoutIfNeeded()
+            XCTAssertEqual(pressed, state)
+            XCTAssertEqual(button.frame, restingFrame)
+        }
+    }
+
+    @MainActor func testIdlePanelDrawsTopAlignedKeyAndMeter() throws {
+        func brightness(_ image: CGImage, atX x: Int, y: Int) throws -> Int {
+            let pixel = try XCTUnwrap(image.cropping(to: CGRect(x: x, y: y, width: 1, height: 1)))
+            let buffer = try XCTUnwrap(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8,
+                                                 bytesPerRow: 1, space: CGColorSpaceCreateDeviceGray(),
+                                                 bitmapInfo: CGImageAlphaInfo.none.rawValue))
+            buffer.draw(pixel, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+            return Int(try XCTUnwrap(buffer.data).load(as: UInt8.self))
+        }
+
+        // Glass may darken the edge and casts a faint shadow past the face.
+        // Measure edge contrast rather than assuming a lighter matte fill.
+        func keyContrast(_ image: CGImage, y: Int) throws -> Int {
+            try abs(brightness(image, atX: 360, y: y) - brightness(image, atX: 400, y: y))
+        }
+
+        let presentation = KeyboardPresentation()
+        let panel = Panel(session: Session(), presentation: presentation, delete: {})
+            .frame(width: 402)
+            .background(.black)
+            .environment(\.colorScheme, .dark)
+        let image = try XCTUnwrap(ImageRenderer(content: panel).cgImage)
+        XCTAssertLessThan(try keyContrast(image, y: 49), 8)
+        XCTAssertGreaterThan(try keyContrast(image, y: 46), 10)
+        XCTAssertGreaterThan(try keyContrast(image, y: 1), 10)
+        XCTAssertGreaterThan(try brightness(image, atX: 123, y: 146),
+                             try brightness(image, atX: 120, y: 146) + 12)
+        XCTAssertGreaterThan(try brightness(image, atX: 279, y: 146),
+                             try brightness(image, atX: 282, y: 146) + 25)
+
+        presentation.observe(height: 216, screenHeight: 874)
+        presentation.observe(height: 236, screenHeight: 874)
+        let adjusted = try XCTUnwrap(ImageRenderer(content: panel).cgImage)
+        XCTAssertEqual(adjusted.height, 236)
+        XCTAssertLessThan(try keyContrast(adjusted, y: 16), 8)
+        XCTAssertGreaterThan(try keyContrast(adjusted, y: 18), 10)
+        XCTAssertEqual(try brightness(adjusted, atX: 123, y: 146),
+                       try brightness(image, atX: 123, y: 146))
+    }
+
+    @MainActor func testToolbarInsetOnlyForInitial216PerPresentation() {
+        let view = VoiceInputView.makePanel()
+        for (start, inset): (CGFloat, CGFloat) in [(216, 17), (236, 0), (226, 0), (216, 17)] {
+            view.beginPresentation()
+            for height: CGFloat in [0, 874, start, 236, 216] {
+                view.presentation.observe(height: height, screenHeight: 874)
+            }
+            XCTAssertEqual(view.presentation.initialHeight, start)
+            XCTAssertEqual(view.presentation.toolbarInset, inset)
+            view.endPresentation()
+            XCTAssertEqual(view.presentation.toolbarInset, 0)
+        }
+    }
+
     func testRevisionsReplaceDraftAndOnlyFinalSegmentsAccumulate() {
         var transcript = Transcript()
         XCTAssertEqual(transcript.update("Meet me at ate", isFinal: false), "Meet me at ate")
@@ -65,22 +174,22 @@ final class VoiceTests: XCTestCase {
         XCTAssertTrue(panel.hitTest(center, with: nil) === target)
     }
 
-    @MainActor func testKeyboardStaysAt236PointsBeforeAndAfterEmbeddingAcrossWidths() {
+    @MainActor func testKeyboardRequests236PointsAcrossHostHeights() {
         let panel = VoiceInputView.makePanel()
         XCTAssertEqual(panel.bounds.height, 236)
         XCTAssertEqual(panel.intrinsicContentSize.height, 236)
         let host = UIHostingController(rootView: Panel(session: Session()))
         panel.embed(host)
-        XCTAssertEqual(panel.intrinsicContentSize.width, UIView.noIntrinsicMetric)
-        XCTAssertEqual(panel.intrinsicContentSize.height, 236)
         for width: CGFloat in [375, 402, 430] {
-            XCTAssertEqual(host.sizeThatFits(in: CGSize(width: width, height: 500)).height, 236)
             let size = panel.systemLayoutSizeFitting(
                 CGSize(width: width, height: 0),
-                withHorizontalFittingPriority: .required,
-                verticalFittingPriority: .fittingSizeLevel
+                withHorizontalFittingPriority: .required, verticalFittingPriority: .fittingSizeLevel
             )
             XCTAssertEqual(size, CGSize(width: width, height: 236))
+            for height: CGFloat in [190, 216, 236, 253] {
+                let proposed = CGSize(width: width, height: height)
+                XCTAssertEqual(host.sizeThatFits(in: proposed), CGSize(width: width, height: 236))
+            }
         }
     }
 
@@ -105,6 +214,38 @@ final class VoiceTests: XCTestCase {
         XCTFail("Expected session state did not arrive", file: file, line: line)
     }
 
+    @MainActor func testStatusPillExpandsBetweenFixedKeysAndContractsOnCancel() async throws {
+        let session = Session(engine: StreamProbe(), previewEnabled: { true })
+        session.simulate = true
+        defer { session.cancel() }
+        let panel = Panel(session: session, delete: {})
+            .frame(width: 402)
+            .background(.black)
+            .environment(\.colorScheme, .dark)
+        func topEdge() throws -> [UInt8] {
+            let image = try XCTUnwrap(ImageRenderer(content: panel).cgImage)
+            let strip = try XCTUnwrap(image.cropping(to: CGRect(x: 0, y: 1, width: 402, height: 1)))
+            var pixels = [UInt8](repeating: 0, count: 402)
+            try pixels.withUnsafeMutableBytes { bytes in
+                let context = try XCTUnwrap(CGContext(data: bytes.baseAddress, width: 402, height: 1,
+                    bitsPerComponent: 8, bytesPerRow: 402, space: CGColorSpaceCreateDeviceGray(),
+                    bitmapInfo: CGImageAlphaInfo.none.rawValue))
+                context.draw(strip, in: CGRect(x: 0, y: 0, width: 402, height: 1))
+            }
+            return pixels
+        }
+        let idle = try topEdge()
+        session.tap()
+        try await waitFor { session.showsPreview }
+        let live = try topEdge()
+        for x in [112, 290] {
+            XCTAssertGreaterThan(abs(Int(live[x]) - Int(idle[x])), 10)
+        }
+        XCTAssertEqual(idle[360], live[360])
+        session.cancel()
+        XCTAssertEqual(try topEdge(), idle)
+    }
+
     @MainActor func testDraftIsLocalUntilStopAndAllFramesAreIncludedOnce() async throws {
         let session = Session(engine: StreamProbe(), previewEnabled: { true })
         session.simulate = true
@@ -118,11 +259,78 @@ final class VoiceTests: XCTestCase {
         try await waitFor { session.preview == "Draft 4096" }
         XCTAssertTrue(output.isEmpty)
         let host = UIHostingController(rootView: Panel(session: session))
-        XCTAssertEqual(host.sizeThatFits(in: CGSize(width: 320, height: 500)).height, 236)
+        XCTAssertEqual(host.sizeThatFits(in: CGSize(width: 320, height: 216)).height, 236)
         session.tap()
         try await waitFor { session.phase == .ready }
         XCTAssertEqual(output, ["Final 4096"])
         XCTAssertEqual(session.preview, "")
+    }
+
+    @MainActor func testBatchWaitsForStopAndReportsAppleFallback() async throws {
+        for (showsPreview, fails) in [(false, false), (true, false), (true, true)] {
+            let session = Session(engine: StreamProbe(),
+                                  batchEngine: BatchProbe(fails: fails, loadDelay: .milliseconds(60)),
+                                  previewEnabled: { showsPreview })
+            session.simulate = true
+            var output = [String]()
+            session.insert = { output.append($0) }
+            session.tap()
+            let data = Data(count: 2048 * 4)
+            try session.receiveAudio(data, rate: 16_000)
+            try session.receiveAudio(data, rate: 16_000)
+            if showsPreview {
+                try await waitFor { session.preview == "Draft 4096" }
+            } else {
+                XCTAssertTrue(session.preview.isEmpty)
+            }
+            XCTAssertTrue(output.isEmpty)
+            session.tap()
+            XCTAssertEqual(session.phase, .processing)
+            XCTAssertTrue(output.isEmpty)
+            try await waitFor { session.phase == .ready }
+            XCTAssertEqual(output, [fails ? "Final 4096" : "Batch 4096"])
+            XCTAssertEqual(session.trialResult, fails ? .appleFallback : .cohere)
+        }
+    }
+
+    @MainActor func testIdlePreloadCancelsOnDismissal() async throws {
+        let batch = ColdBatchProbe()
+        let session = Session(batchEngine: batch)
+        session.validateStart = { XCTFail("Preload requested capture"); return nil }
+        session.insert = { _ in XCTFail("Idle preload inserted text") }
+        session.preloadBatchEngine()
+        try await waitFor { batch.loading }
+        XCTAssertEqual(session.phase, .ready)
+        session.cancel()
+        try await waitFor { batch.returned }
+        XCTAssertEqual(session.phase, .ready)
+    }
+
+    @MainActor func testColdBatchTimeoutReplaysTheSameTakeAndIgnoresLateModelResult() async throws {
+        let batch = ColdBatchProbe()
+        let session = Session(engine: StreamProbe(), batchEngine: batch, previewEnabled: { false })
+        session.simulate = true
+        var output = [String]()
+        session.insert = { output.append($0) }
+        session.preloadBatchEngine()
+        try await waitFor { batch.loading }
+        XCTAssertEqual(session.phase, .ready)
+        session.tap()
+        try session.receiveAudio(Data(count: 2048 * 4), rate: 16_000)
+        try session.receiveAudio(Data(count: 2048 * 4), rate: 16_000)
+        XCTAssertEqual(session.phase, .recording)
+        XCTAssertTrue(output.isEmpty)
+        session.tap()
+        try await Task.sleep(for: .milliseconds(30))
+        XCTAssertTrue(output.isEmpty)
+
+        session.checkDeadline(at: Date().addingTimeInterval(2))
+        XCTAssertEqual(batch.loads, 1)
+        XCTAssertFalse(batch.returned)
+        session.checkDeadline(at: Date().addingTimeInterval(3.5))
+        try await waitFor { batch.returned && session.phase == .ready }
+        XCTAssertEqual(output, ["Final 4096"])
+        XCTAssertEqual(session.trialResult, .appleFallback)
     }
 
     @MainActor func testCancelDropsPreviewAndOldCallbacksDuringNextTake() async throws {
@@ -231,6 +439,29 @@ final class VoiceTests: XCTestCase {
         XCTAssertEqual(session.phase, .error("Microphone unavailable."))
     }
 
+    @MainActor func testPreloadKeepsMicrophoneIdleAndReusesThePage() throws {
+        let parent = UIViewController()
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        window.rootViewController = parent
+        window.isHidden = false
+        defer { window.isHidden = true }
+        let session = Session()
+        session.surface = parent.view
+        session.validateStart = { XCTFail("Preloading must not start a take"); return nil }
+        defer { session.cancel() }
+
+        session.prepareCapturePage()
+        let page = try XCTUnwrap(parent.view.subviews.first)
+        session.prepareCapturePage()
+        XCTAssertEqual(parent.view.subviews.count, 1)
+        XCTAssertTrue(parent.view.subviews.first === page)
+        XCTAssertEqual(session.phase, .ready)
+
+        session.cancel()
+        XCTAssertTrue(parent.view.subviews.isEmpty)
+    }
+
     @MainActor func testAccessRequired() {
         let session = Session()
         session.validateStart = { "Permission required" }
@@ -249,13 +480,12 @@ final class VoiceTests: XCTestCase {
         XCTAssertEqual(session.phase, .recording)
         let host = UIHostingController(rootView: Panel(session: session))
         for width: CGFloat in [320, 375, 402, 430] {
-            XCTAssertEqual(host.sizeThatFits(in: CGSize(width: width, height: 500)).height, 236)
+            XCTAssertEqual(host.sizeThatFits(in: CGSize(width: width, height: 216)).height, 236)
         }
         session.cancel()
         try await Task.sleep(for: .milliseconds(150))
         XCTAssertEqual(session.phase, .ready)
         XCTAssertEqual(session.seconds, 0)
-        XCTAssertFalse(session.showsBackspace)
         XCTAssertTrue(session.levels.allSatisfy { $0 == 0 })
     }
 
@@ -265,22 +495,15 @@ final class VoiceTests: XCTestCase {
         var output = [String]()
         session.insert = { output.append($0) }
         XCTAssertEqual(session.phase, .ready)
-        XCTAssertFalse(session.showsBackspace)
         session.tap()
         XCTAssertEqual(session.phase, .recording)
         XCTAssertTrue(output.isEmpty)
         session.tap()
         session.tap()
         XCTAssertEqual(session.phase, .processing)
-        XCTAssertFalse(session.showsBackspace)
         try await Task.sleep(for: .milliseconds(150))
         XCTAssertEqual(output, ["A short message."])
         XCTAssertEqual(session.phase, .ready)
-        XCTAssertTrue(session.showsBackspace)
-        session.tap()
-        XCTAssertFalse(session.showsBackspace)
-        session.cancel()
-        XCTAssertFalse(session.showsBackspace)
     }
     #endif
 }

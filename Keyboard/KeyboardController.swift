@@ -3,9 +3,10 @@ import SwiftUI
 import AVFoundation
 
 final class KeyboardController: UIInputViewController {
-    private let session = Session()
+    private let session = Session(batchEngine: CohereKeyboard.shared)
     private let keyboardView = VoiceInputView.makePanel()
     private var original: Target?
+    private var deletingBackward = false
     private struct Target: Equatable {
         let document: UUID
         let before: Int?
@@ -40,11 +41,12 @@ final class KeyboardController: UIInputViewController {
             guard let self else { return }
             original = nil
             textDocumentProxy.insertText(text)
+            if hasFullAccess { session.prepareCapturePage() }
         }
-        let panel = Panel(session: session, globe: { [weak self] in
-            guard let self, needsInputModeSwitchKey else { return nil }
-            return Globe(owner: self)
-        }, delete: { [weak self] in self?.textDocumentProxy.deleteBackward() })
+        let panel = Panel(session: session, presentation: keyboardView.presentation, keyboardSwitch: { [weak self] pressed in
+            guard let self else { return nil }
+            return KeyboardSwitchKey(owner: self, pressed: pressed)
+        }, delete: { [weak self] in self?.deleteBackward() })
         let host = UIHostingController(rootView: panel)
         addChild(host)
         keyboardView.embed(host)
@@ -54,11 +56,50 @@ final class KeyboardController: UIInputViewController {
     }
 
     @objc private func interrupt() { session.cancel(); original = nil }
+
+    private func deleteBackward() {
+        let proxy = textDocumentProxy
+        guard session.active else { proxy.deleteBackward(); return }
+        let before = Target(proxy)
+        guard session.phase == .recording, before == original else { interrupt(); return }
+
+        // Authorize the keyboard's own edit while preserving the focus guard.
+        deletingBackward = true
+        defer { deletingBackward = false }
+        proxy.deleteBackward()
+        let after = Target(proxy)
+        guard session.phase == .recording, after.document == before.document else { interrupt(); return }
+        original = after
+    }
+
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        keyboardView.beginPresentation()
+    }
+
+    override func viewDidAppear(_ animated: Bool) {
+        super.viewDidAppear(animated)
+        keyboardView.measurePresentation()
+        guard hasFullAccess else { return }
+        KeyboardDiagnostics.record("keyboard appeared")
+        session.preloadBatchEngine()
+        session.prepareCapturePage()
+    }
+
     override func viewWillDisappear(_ animated: Bool) {
         interrupt()
         super.viewWillDisappear(animated)
     }
 
-    override func textWillChange(_ textInput: UITextInput?) { if session.active { interrupt() } }
-    override func selectionWillChange(_ textInput: UITextInput?) { if session.active { interrupt() } }
+    override func viewDidDisappear(_ animated: Bool) {
+        keyboardView.endPresentation()
+        super.viewDidDisappear(animated)
+    }
+
+    override func textWillChange(_ textInput: UITextInput?) {
+        if session.active, !deletingBackward { interrupt() }
+    }
+    override func selectionWillChange(_ textInput: UITextInput?) {
+        if session.active, !deletingBackward { interrupt() }
+    }
 }
