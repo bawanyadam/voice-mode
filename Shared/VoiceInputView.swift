@@ -1,23 +1,35 @@
+import SwiftUI
 import UIKit
 
 final class VoiceInputView: UIInputView {
-    private static let panelHeight: CGFloat = 236
+    private weak var controls: UIView?
 
-    // Report the final height even before the hosting controller is attached.
-    // UIKit chooses the width based on the host and orientation.
     override var intrinsicContentSize: CGSize {
-        CGSize(width: UIView.noIntrinsicMetric, height: Self.panelHeight)
+        CGSize(width: UIView.noIntrinsicMetric,
+               height: controls?.intrinsicContentSize.height ?? UIView.noIntrinsicMetric)
     }
 
     static func makePanel() -> VoiceInputView {
-        let panel = VoiceInputView(
-            frame: CGRect(x: 0, y: 0, width: 0, height: panelHeight),
-            inputViewStyle: .keyboard
-        )
+        let panel = VoiceInputView(frame: .zero, inputViewStyle: .keyboard)
         panel.allowsSelfSizing = true
-        let height = panel.heightAnchor.constraint(equalToConstant: panelHeight)
-        height.priority = .defaultHigh
-        height.isActive = true
         return panel
+    }
+
+    func embed(_ host: UIHostingController<Panel>) {
+        host.sizingOptions = .intrinsicContentSize
+        let content = host.view!
+        content.backgroundColor = .clear
+        content.isOpaque = false
+        content.translatesAutoresizingMaskIntoConstraints = false
+        controls = content
+        addSubview(content)
+        NSLayoutConstraint.activate([
+            content.leadingAnchor.constraint(equalTo: leadingAnchor),
+            content.trailingAnchor.constraint(equalTo: trailingAnchor),
+            content.topAnchor.constraint(equalTo: topAnchor),
+            content.bottomAnchor.constraint(equalTo: bottomAnchor)
+        ])
+        invalidateIntrinsicContentSize()
+        frame.size.height = content.intrinsicContentSize.height
     }
 }

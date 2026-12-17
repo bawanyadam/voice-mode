@@ -1,5 +1,6 @@
 import XCTest
 import UIKit
+import SwiftUI
 @testable import VoiceKeyboard
 
 private struct Fake: TranscriptionEngine {
@@ -12,19 +13,23 @@ private struct Fake: TranscriptionEngine {
 }
 
 final class VoiceTests: XCTestCase {
-    @MainActor func testKeyboardHeightBeforeContentAndAfterFitting() {
+    @MainActor func testKeyboardFitsCompactControlsAcrossWidths() {
         let panel = VoiceInputView.makePanel()
         XCTAssertTrue(panel.allowsSelfSizing)
-        XCTAssertEqual(panel.bounds.height, 236)
+        let host = UIHostingController(rootView: Panel(session: Session()))
+        panel.embed(host)
+        let contentHeight = host.view.intrinsicContentSize.height
+        XCTAssertGreaterThan(contentHeight, 180)
+        XCTAssertLessThan(contentHeight, 202)
         XCTAssertEqual(panel.intrinsicContentSize.width, UIView.noIntrinsicMetric)
-        XCTAssertEqual(panel.intrinsicContentSize.height, 236)
+        XCTAssertEqual(panel.intrinsicContentSize.height, contentHeight)
         for width: CGFloat in [375, 402, 430] {
             let size = panel.systemLayoutSizeFitting(
                 CGSize(width: width, height: 0),
                 withHorizontalFittingPriority: .required,
                 verticalFittingPriority: .fittingSizeLevel
             )
-            XCTAssertEqual(size, CGSize(width: width, height: 236))
+            XCTAssertEqual(size, CGSize(width: width, height: contentHeight))
         }
     }
 

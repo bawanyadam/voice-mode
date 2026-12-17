@@ -60,7 +60,7 @@ struct Setup: View {
                     #endif
                     Text(message.isEmpty ? "Your transcript will appear here." : message)
                         .frame(maxWidth: .infinity, alignment: .leading).padding()
-                    Panel(session: session).frame(height: 238)
+                    Panel(session: session)
                         .background(Color(uiColor: .secondarySystemBackground))
                 }.presentationDetents([.medium, .large])
                 .onAppear {

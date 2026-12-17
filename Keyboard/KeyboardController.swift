@@ -4,6 +4,7 @@ import AVFoundation
 
 final class KeyboardController: UIInputViewController {
     private let session = Session()
+    private let keyboardView = VoiceInputView.makePanel()
     private var original: Target?
     private struct Target: Equatable {
         let document: UUID
@@ -18,7 +19,7 @@ final class KeyboardController: UIInputViewController {
         }
     }
     override func loadView() {
-        view = VoiceInputView.makePanel()
+        view = keyboardView
     }
 
     override func viewDidLoad() {
@@ -46,15 +47,7 @@ final class KeyboardController: UIInputViewController {
         }, delete: { [weak self] in self?.textDocumentProxy.deleteBackward() })
         let host = UIHostingController(rootView: panel)
         addChild(host)
-        host.view.backgroundColor = .clear
-        host.view.isOpaque = false
-        host.view.translatesAutoresizingMaskIntoConstraints = false
-        view.addSubview(host.view)
-        NSLayoutConstraint.activate([
-            host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-            host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
-            host.view.topAnchor.constraint(equalTo: view.topAnchor),
-            host.view.bottomAnchor.constraint(equalTo: view.bottomAnchor)])
+        keyboardView.embed(host)
         host.didMove(toParent: self)
         NotificationCenter.default.addObserver(self, selector: #selector(interrupt),
             name: AVAudioSession.interruptionNotification, object: nil)

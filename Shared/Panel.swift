@@ -41,22 +41,9 @@ struct Panel: View {
         }
     }
     var body: some View {
-        GeometryReader { bounds in
-            controls(height: bounds.size.height)
-        }
-        .background(CaptureSurface(session: session))
-        .sensoryFeedback(.selection, trigger: recording)
-        .onDisappear { session.cancel() }
-    }
-
-    private func controls(height: CGFloat) -> some View {
-        let compact = height < 202
-        let spacing: CGFloat = compact ? 3 : 6
-        let wave: CGFloat = compact ? 16 : 26
-        let hint = height >= 160
-        let reserved = 44 + wave + (hint ? 22 : 0) + spacing * (hint ? 3 : 2)
-        let diameter = min(92, max(44, height - reserved - 8))
-        return VStack(spacing: spacing) {
+        let wave: CGFloat = 16
+        let diameter: CGFloat = 92
+        VStack(spacing: 4) {
             HStack(spacing: 0) {
                 Group {
                     if session.active || session.phase != .ready {
@@ -101,11 +88,14 @@ struct Panel: View {
                 }.frame(width: diameter, height: diameter)
             }.buttonStyle(.plain).disabled(busy)
                 .accessibilityLabel(recording ? "Stop and transcribe" : session.phase == .starting ? "Cancel startup" : busy ? status : "Record")
-            if hint {
-                Text(recording ? "Tap to finish" : session.active ? "" : "Tap to record")
-                    .font(.subheadline).foregroundStyle(.secondary).frame(height: 22)
-            }
+            Text(recording ? "Tap to finish" : session.active ? "" : "Tap to record")
+                .font(.subheadline).foregroundStyle(.secondary).frame(height: 22)
         }
-        .padding(.horizontal, 10).frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 3)
+        .frame(maxWidth: .infinity)
+        .background(CaptureSurface(session: session))
+        .sensoryFeedback(.selection, trigger: recording)
+        .onDisappear { session.cancel() }
     }
 }
