@@ -25,7 +25,7 @@ struct Globe: UIViewRepresentable {
 }
 
 struct Panel: View {
-    static let height: CGFloat = 190
+    static let height: CGFloat = 235
     private static let buttonDiameter: CGFloat = 120
     @ObservedObject var session: Session
     var globe: (() -> Globe?)? = nil
@@ -68,9 +68,8 @@ struct Panel: View {
                     }
                 }
         }
-        .padding(.top, 10)
         .frame(maxWidth: .infinity)
-        .frame(height: Self.height, alignment: .top)
+        .frame(height: Self.height)
         .background(CaptureSurface(session: session))
         .sensoryFeedback(.selection, trigger: recording)
         .onDisappear { session.cancel() }
