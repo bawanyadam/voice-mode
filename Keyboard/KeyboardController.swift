@@ -17,13 +17,20 @@ final class KeyboardController: UIInputViewController {
             selection = proxy.selectedText?.hashValue
         }
     }
+    override func loadView() {
+        super.loadView()
+        // Give the first frame the same height as the eventual Auto Layout result.
+        // Preserve UIKit's input view, width and keyboard background.
+        let panelHeight: CGFloat = 236
+        view.frame.size.height = panelHeight
+        let height = view.heightAnchor.constraint(equalToConstant: panelHeight)
+        height.priority = .defaultHigh
+        height.isActive = true
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         hasDictationKey = true
-        // Establish the panel height before loading the SwiftUI hierarchy.
-        let height = view.heightAnchor.constraint(equalToConstant: 236)
-        height.priority = .defaultHigh
-        height.isActive = true
         // The extension's native recording status doesn't reflect the app's grant.
         // WebKit checks microphone authorization when the user taps Record.
         session.validateStart = { [weak self] in
