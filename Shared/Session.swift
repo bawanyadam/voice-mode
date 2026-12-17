@@ -4,6 +4,7 @@ import WebKit
 @MainActor final class Session: NSObject, ObservableObject, WKUIDelegate, WKNavigationDelegate, WKScriptMessageHandler {
     enum Phase: Equatable { case ready, starting, recording, stopping, processing, review(String), error(String) }
     @Published private(set) var phase = Phase.ready
+    @Published private(set) var showsBackspace = false
     @Published private(set) var preview = ""
     @Published private(set) var seconds = 0
     @Published private(set) var levels = Array(repeating: Float(0), count: 29)
@@ -43,6 +44,7 @@ import WebKit
         case .review(let text): commit(text)
         case .starting: cancel()
         case .ready, .error:
+            showsBackspace = false
             if let problem = validateStart() { fail(problem); return }
             #if targetEnvironment(simulator)
             if simulate {
@@ -239,6 +241,7 @@ import WebKit
         guard targetValid() else { cancel(); return }
         cancel()
         insert(text)
+        showsBackspace = true
     }
 
     private func releaseMic() {
@@ -262,6 +265,7 @@ import WebKit
         audioFeed?.finish()
         audioFeed = nil
         preview = ""
+        showsBackspace = false
         reachedLimit = false
         job?.cancel()
         job = nil

@@ -255,6 +255,7 @@ final class VoiceTests: XCTestCase {
         try await Task.sleep(for: .milliseconds(150))
         XCTAssertEqual(session.phase, .ready)
         XCTAssertEqual(session.seconds, 0)
+        XCTAssertFalse(session.showsBackspace)
         XCTAssertTrue(session.levels.allSatisfy { $0 == 0 })
     }
 
@@ -264,15 +265,22 @@ final class VoiceTests: XCTestCase {
         var output = [String]()
         session.insert = { output.append($0) }
         XCTAssertEqual(session.phase, .ready)
+        XCTAssertFalse(session.showsBackspace)
         session.tap()
         XCTAssertEqual(session.phase, .recording)
         XCTAssertTrue(output.isEmpty)
         session.tap()
         session.tap()
         XCTAssertEqual(session.phase, .processing)
+        XCTAssertFalse(session.showsBackspace)
         try await Task.sleep(for: .milliseconds(150))
         XCTAssertEqual(output, ["A short message."])
         XCTAssertEqual(session.phase, .ready)
+        XCTAssertTrue(session.showsBackspace)
+        session.tap()
+        XCTAssertFalse(session.showsBackspace)
+        session.cancel()
+        XCTAssertFalse(session.showsBackspace)
     }
     #endif
 }

@@ -139,7 +139,7 @@ struct Panel: View {
                     Image(systemName: "trash").font(.title2)
                         .frame(width: 44, height: 44).contentShape(Rectangle())
                 }.accessibilityLabel(cancelLabel)
-            } else if let delete {
+            } else if session.showsBackspace, let delete {
                 Button(action: delete) {
                     Image(systemName: "delete.left").font(.title2)
                         .frame(width: 44, height: 44).contentShape(Rectangle())
