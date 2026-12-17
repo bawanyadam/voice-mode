@@ -47,7 +47,7 @@ final class KeyboardController: UIInputViewController {
         view.addSubview(host.view)
         // GeometryReader fills the space it receives but can't size the input view.
         // Keep the extension above the system's globe and dictation row.
-        let height = view.heightAnchor.constraint(equalToConstant: 216)
+        let height = view.heightAnchor.constraint(equalToConstant: 236)
         height.priority = .defaultHigh
         NSLayoutConstraint.activate([
             height,
