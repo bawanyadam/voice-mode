@@ -56,6 +56,7 @@ final class KeyboardController: UIInputViewController {
         super.viewIsAppearing(animated)
         // Resolve the initial host bounds without animating from a temporary size.
         UIView.performWithoutAnimation { view.layoutIfNeeded() }
+        keyboardView.showControls(reduceMotion: UIAccessibility.isReduceMotionEnabled)
     }
 
     @objc private func interrupt() { session.cancel(); original = nil }

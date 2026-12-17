@@ -13,6 +13,27 @@ private struct Fake: TranscriptionEngine {
 }
 
 final class VoiceTests: XCTestCase {
+    @MainActor func testEntrancePreservesLayoutAndInteractionAndRespectsReduceMotion() {
+        let panel = VoiceInputView.makePanel()
+        let host = UIHostingController(rootView: Panel(session: Session()))
+        panel.embed(host)
+        panel.frame.size.width = 402
+        panel.layoutIfNeeded()
+        let size = panel.intrinsicContentSize
+        let center = CGPoint(x: panel.bounds.midX, y: panel.bounds.midY)
+        let target = panel.hitTest(center, with: nil)
+        XCTAssertNotNil(target)
+        panel.showControls(reduceMotion: false)
+        XCTAssertNotNil(host.view.layer.animation(forKey: "voiceControlsEntrance"))
+        XCTAssertNil(panel.layer.animation(forKey: "voiceControlsEntrance"))
+        XCTAssertEqual(panel.intrinsicContentSize, size)
+        XCTAssertTrue(panel.hitTest(center, with: nil) === target)
+        XCTAssertEqual(host.view.alpha, 1)
+        XCTAssertTrue(host.view.transform.isIdentity)
+        panel.showControls(reduceMotion: true)
+        XCTAssertNil(host.view.layer.animation(forKey: "voiceControlsEntrance"))
+    }
+
     @MainActor func testKeyboardFitsCompactControlsAcrossWidths() {
         let panel = VoiceInputView.makePanel()
         XCTAssertTrue(panel.allowsSelfSizing)
