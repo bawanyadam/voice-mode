@@ -26,6 +26,7 @@ struct Globe: UIViewRepresentable {
 
 struct Panel: View {
     static let height: CGFloat = 190
+    private static let buttonDiameter: CGFloat = 120
     @ObservedObject var session: Session
     var globe: (() -> Globe?)? = nil
     var delete: (() -> Void)? = nil
@@ -54,20 +55,20 @@ struct Panel: View {
     }
 
     var body: some View {
-        VStack(spacing: 13) {
+        VStack(spacing: 8) {
             header
             recordButton
                 .frame(maxWidth: .infinity)
                 .background {
                     if recording {
-                        LevelMeter(levels: session.levels)
+                        LevelMeter(levels: session.levels, buttonRadius: Self.buttonDiameter / 2)
                             .padding(.horizontal, 18)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
                     }
                 }
         }
-        .padding(.top, 13)
+        .padding(.top, 10)
         .frame(maxWidth: .infinity)
         .frame(height: Self.height, alignment: .top)
         .background(CaptureSurface(session: session))
@@ -80,18 +81,18 @@ struct Panel: View {
             Group {
                 if session.phase != .ready {
                     Button { session.cancel() } label: {
-                        Image(systemName: "xmark").font(.body.weight(.medium))
+                        Image(systemName: "xmark").font(.title3.weight(.medium))
                             .frame(width: 44, height: 44).contentShape(Rectangle())
                     }.accessibilityLabel(cancelLabel)
                 } else if let key = globe?() { key }
                 else { Color.clear }
             }.frame(width: 44, height: 44)
-            HStack(spacing: 7) {
+            HStack(spacing: 9) {
                 if recording {
-                    Circle().fill(.red).frame(width: 8, height: 8).accessibilityHidden(true)
+                    Circle().fill(.red).frame(width: 10, height: 10).accessibilityHidden(true)
                 }
                 Text(status)
-                    .font(recording ? .system(size: 18, weight: .semibold) : .body.weight(.medium))
+                    .font(recording ? .title2.weight(.semibold) : .title3.weight(.medium))
                     .monospacedDigit()
                     .foregroundStyle(.primary.opacity(recording ? 1 : 0.82))
                     .multilineTextAlignment(.center)
@@ -101,7 +102,7 @@ struct Panel: View {
                 if session.phase != .ready, let key = globe?() { key }
                 else if !session.active, let delete {
                     Button(action: delete) {
-                        Image(systemName: "delete.left").font(.title3)
+                        Image(systemName: "delete.left").font(.title2)
                             .frame(width: 44, height: 44).contentShape(Rectangle())
                     }.accessibilityLabel("Delete backward")
                 } else { Color.clear }
@@ -115,21 +116,21 @@ struct Panel: View {
     private var recordButton: some View {
         Button { session.tap() } label: {
             Circle().fill(.clear)
-                .frame(width: 88, height: 88)
+                .frame(width: Self.buttonDiameter, height: Self.buttonDiameter)
                 .glassEffect(.regular.interactive(), in: .circle)
                 .overlay {
                     if busy || session.phase == .starting {
-                        ProgressView().tint(.primary).scaleEffect(1.3)
+                        ProgressView().tint(.primary).scaleEffect(1.6)
                     } else if recording {
-                        RoundedRectangle(cornerRadius: 7, style: .continuous)
-                            .fill(.red).frame(width: 32, height: 32)
+                        RoundedRectangle(cornerRadius: 10, style: .continuous)
+                            .fill(.red).frame(width: 44, height: 44)
                     } else {
                         Image(systemName: "mic.fill")
-                            .font(.system(size: 36, weight: .medium))
+                            .font(.system(size: 48, weight: .medium))
                             .foregroundStyle(.primary)
                     }
                 }
-                .frame(width: 92, height: 92)
+                .padding(2)
                 .contentShape(Circle())
         }
         .buttonStyle(.plain)
@@ -141,21 +142,23 @@ struct Panel: View {
 // New samples start beside the button and travel outward on both sides.
 private struct LevelMeter: View {
     let levels: [Float]
+    let buttonRadius: CGFloat
 
     var body: some View {
         Canvas { context, size in
             let halfWidth = size.width / 2
-            let count = min(levels.count, Int((halfWidth - 58) / 6))
+            let firstBar = buttonRadius + 18
+            let count = min(levels.count, Int((halfWidth - firstBar + 5) / 7))
             guard count > 0 else { return }
             var bars = Path()
             for (i, value) in levels.suffix(count).reversed().enumerated() {
-                let distance = halfWidth - 1.5 - CGFloat(count - i - 1) * 6
+                let distance = firstBar + CGFloat(i) * 7
                 let taper = min(1, CGFloat(count - i) / 7)
-                let height = 3 + CGFloat(value) * 60 * taper
+                let height = 4 + CGFloat(value) * 80 * taper
                 for x in [halfWidth - distance, halfWidth + distance] {
-                    bars.addRoundedRect(in: CGRect(x: x - 1.5, y: (size.height - height) / 2,
-                                                   width: 3, height: height),
-                                        cornerSize: CGSize(width: 1.5, height: 1.5))
+                    bars.addRoundedRect(in: CGRect(x: x - 2, y: (size.height - height) / 2,
+                                                   width: 4, height: height),
+                                        cornerSize: CGSize(width: 2, height: 2))
                 }
             }
             context.fill(bars, with: .color(.primary.opacity(0.85)))
