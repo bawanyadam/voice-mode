@@ -41,7 +41,22 @@ struct Panel: View {
         }
     }
     var body: some View {
-        VStack(spacing: 6) {
+        GeometryReader { bounds in
+            controls(height: bounds.size.height)
+        }
+        .background(CaptureSurface(session: session))
+        .sensoryFeedback(.selection, trigger: recording)
+        .onDisappear { session.cancel() }
+    }
+
+    private func controls(height: CGFloat) -> some View {
+        let compact = height < 202
+        let spacing: CGFloat = compact ? 3 : 6
+        let wave: CGFloat = compact ? 16 : 26
+        let hint = height >= 160
+        let reserved = 44 + wave + (hint ? 22 : 0) + spacing * (hint ? 3 : 2)
+        let diameter = min(92, max(44, height - reserved - 8))
+        return VStack(spacing: spacing) {
             HStack(spacing: 0) {
                 Group {
                     if session.active || session.phase != .ready {
@@ -63,12 +78,12 @@ struct Panel: View {
                         }.accessibilityLabel("Delete backward")
                     } else { Color.clear }
                 }.frame(width: 44, height: 44)
-            }.font(.title2).tint(.primary)
+            }.font(.title2).tint(.primary).frame(height: 44)
             HStack(spacing: 4) {
                 ForEach(session.levels.indices, id: \.self) { i in
-                    Capsule().frame(width: 3, height: 3 + CGFloat(session.levels[i]) * 23)
+                    Capsule().frame(width: 3, height: 3 + CGFloat(session.levels[i]) * (wave - 3))
                 }
-            }.frame(height: 26).opacity(recording ? 1 : 0).accessibilityHidden(true)
+            }.frame(height: wave).opacity(recording ? 1 : 0).accessibilityHidden(true)
             Button { session.tap() } label: {
                 ZStack {
                     Circle().fill(recording ? Color.red : Color.primary)
@@ -76,18 +91,17 @@ struct Panel: View {
                         ProgressView().tint(Color(uiColor: .systemBackground)).scaleEffect(1.3)
                     } else {
                         Image(systemName: recording ? "stop.fill" : "mic.fill")
-                            .font(.system(size: 38, weight: .medium))
+                            .font(.system(size: diameter * 0.41, weight: .medium))
                             .foregroundStyle(recording ? Color.white : Color(uiColor: .systemBackground))
                     }
-                }.frame(width: 92, height: 92)
+                }.frame(width: diameter, height: diameter)
             }.buttonStyle(.plain).disabled(busy)
                 .accessibilityLabel(recording ? "Stop and transcribe" : session.phase == .starting ? "Cancel startup" : busy ? status : "Record")
-            Text(recording ? "Tap to finish" : session.active ? "" : "Tap to record")
-                .font(.subheadline).foregroundStyle(.secondary).frame(height: 22)
+            if hint {
+                Text(recording ? "Tap to finish" : session.active ? "" : "Tap to record")
+                    .font(.subheadline).foregroundStyle(.secondary).frame(height: 22)
+            }
         }
         .padding(.horizontal, 10).frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(CaptureSurface(session: session))
-        .sensoryFeedback(.selection, trigger: recording)
-        .onDisappear { session.cancel() }
     }
 }

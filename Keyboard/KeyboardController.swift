@@ -45,9 +45,8 @@ final class KeyboardController: UIInputViewController {
         host.view.backgroundColor = .clear
         host.view.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(host.view)
-        let height = view.heightAnchor.constraint(equalToConstant: 238)
-        height.priority = .defaultHigh
-        NSLayoutConstraint.activate([height,
+        // Let UIKit supply the standard keyboard height for the current host.
+        NSLayoutConstraint.activate([
             host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             host.view.topAnchor.constraint(equalTo: view.topAnchor),
