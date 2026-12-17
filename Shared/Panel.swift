@@ -173,7 +173,7 @@ struct Panel: View {
                     Image(systemName: "checkmark")
                         .font(.system(size: 44, weight: .semibold))
                 } else {
-                    Image(systemName: "mic.fill")
+                    Image(systemName: "waveform")
                         .font(.system(size: 48, weight: .medium))
                 }
             }
