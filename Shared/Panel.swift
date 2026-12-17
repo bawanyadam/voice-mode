@@ -62,7 +62,9 @@ struct Panel: View {
                 .background {
                     if session.phase == .ready || session.phase == .starting || recording {
                         LevelMeter(levels: session.levels, recording: recording,
-                                   buttonRadius: Self.buttonDiameter / 2)
+                                   buttonRadius: Self.buttonDiameter / 2,
+                                   highlight: session.phase == .ready ? 0 : 1)
+                            .animation(.easeOut(duration: 0.2), value: session.phase == .ready)
                             .padding(.horizontal, 18)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
@@ -140,10 +142,17 @@ struct Panel: View {
 }
 
 // The resting dots share the live meter's baseline through microphone startup.
-private struct LevelMeter: View {
+private struct LevelMeter: View, Animatable {
     let levels: [Float]
     let recording: Bool
     let buttonRadius: CGFloat
+    var highlight: Double
+
+    // Only the color interpolates. New samples drive bar heights immediately.
+    var animatableData: Double {
+        get { highlight }
+        set { highlight = newValue }
+    }
 
     var body: some View {
         Canvas { context, size in
@@ -162,11 +171,12 @@ private struct LevelMeter: View {
                                         cornerSize: CGSize(width: 2, height: 2))
                 }
             }
-            if recording {
-                context.fill(bars, with: .color(.primary.opacity(0.85)))
+            let liveOpacity = 0.85
+            if highlight >= 1 {
+                context.fill(bars, with: .color(.primary.opacity(liveOpacity)))
             } else {
-                let edge = Color.primary.opacity(0.12)
-                let center = Color.primary.opacity(0.48)
+                let edge = Color.primary.opacity(0.12 + (liveOpacity - 0.12) * highlight)
+                let center = Color.primary.opacity(0.48 + (liveOpacity - 0.48) * highlight)
                 context.fill(bars, with: .linearGradient(
                     Gradient(colors: [edge, center, center, center, edge]),
                     startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)
