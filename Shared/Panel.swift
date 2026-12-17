@@ -79,11 +79,15 @@ struct Panel: View {
                     } else { Color.clear }
                 }.frame(width: 44, height: 44)
             }.font(.title2).tint(.primary).frame(height: 44)
-            HStack(spacing: 4) {
-                ForEach(session.levels.indices, id: \.self) { i in
-                    Capsule().frame(width: 3, height: 3 + CGFloat(session.levels[i]) * (wave - 3))
+            Color.clear.frame(height: wave).overlay {
+                if recording {
+                    HStack(spacing: 4) {
+                        ForEach(session.levels.indices, id: \.self) { i in
+                            Capsule().frame(width: 3, height: 3 + CGFloat(session.levels[i]) * (wave - 3))
+                        }
+                    }
                 }
-            }.frame(height: wave).opacity(recording ? 1 : 0).accessibilityHidden(true)
+            }.accessibilityHidden(true)
             Button { session.tap() } label: {
                 ZStack {
                     Circle().fill(recording ? Color.red : Color.primary)

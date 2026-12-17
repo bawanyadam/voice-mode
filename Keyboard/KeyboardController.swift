@@ -20,6 +20,10 @@ final class KeyboardController: UIInputViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         hasDictationKey = true
+        // Establish the panel height before loading the SwiftUI hierarchy.
+        let height = view.heightAnchor.constraint(equalToConstant: 236)
+        height.priority = .defaultHigh
+        height.isActive = true
         // The extension's native recording status doesn't reflect the app's grant.
         // WebKit checks microphone authorization when the user taps Record.
         session.validateStart = { [weak self] in
@@ -43,14 +47,10 @@ final class KeyboardController: UIInputViewController {
         let host = UIHostingController(rootView: panel)
         addChild(host)
         host.view.backgroundColor = .clear
+        host.view.isOpaque = false
         host.view.translatesAutoresizingMaskIntoConstraints = false
         view.addSubview(host.view)
-        // GeometryReader fills the space it receives but can't size the input view.
-        // Keep the extension above the system's globe and dictation row.
-        let height = view.heightAnchor.constraint(equalToConstant: 236)
-        height.priority = .defaultHigh
         NSLayoutConstraint.activate([
-            height,
             host.view.leadingAnchor.constraint(equalTo: view.leadingAnchor),
             host.view.trailingAnchor.constraint(equalTo: view.trailingAnchor),
             host.view.topAnchor.constraint(equalTo: view.topAnchor),
@@ -59,6 +59,12 @@ final class KeyboardController: UIInputViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(interrupt),
             name: AVAudioSession.interruptionNotification, object: nil)
     }
+    override func viewIsAppearing(_ animated: Bool) {
+        super.viewIsAppearing(animated)
+        // Resolve the initial host bounds without animating from a temporary size.
+        UIView.performWithoutAnimation { view.layoutIfNeeded() }
+    }
+
     @objc private func interrupt() { session.cancel(); original = nil }
     override func viewWillDisappear(_ animated: Bool) {
         interrupt()
