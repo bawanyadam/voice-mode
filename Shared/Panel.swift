@@ -92,7 +92,7 @@ struct Panel: View {
                     Circle().fill(.red).frame(width: 10, height: 10).accessibilityHidden(true)
                 }
                 Text(status)
-                    .font(recording ? .title2.weight(.semibold) : .title3.weight(.medium))
+                    .font(.body.weight(recording ? .semibold : .medium))
                     .monospacedDigit()
                     .foregroundStyle(.primary.opacity(recording ? 1 : 0.82))
                     .multilineTextAlignment(.center)
