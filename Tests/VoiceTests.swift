@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 @testable import VoiceKeyboard
 
 private struct Fake: TranscriptionEngine {
@@ -11,6 +12,22 @@ private struct Fake: TranscriptionEngine {
 }
 
 final class VoiceTests: XCTestCase {
+    @MainActor func testKeyboardHeightBeforeContentAndAfterFitting() {
+        let panel = VoiceInputView.makePanel()
+        XCTAssertTrue(panel.allowsSelfSizing)
+        XCTAssertEqual(panel.bounds.height, 236)
+        XCTAssertEqual(panel.intrinsicContentSize.width, UIView.noIntrinsicMetric)
+        XCTAssertEqual(panel.intrinsicContentSize.height, 236)
+        for width: CGFloat in [375, 402, 430] {
+            let size = panel.systemLayoutSizeFitting(
+                CGSize(width: width, height: 0),
+                withHorizontalFittingPriority: .required,
+                verticalFittingPriority: .fittingSizeLevel
+            )
+            XCTAssertEqual(size, CGSize(width: width, height: 236))
+        }
+    }
+
     func testPCMAndTimeLimit() throws {
         var clip = Clip()
         let data = [Float](repeating: 0.05, count: 8000).withUnsafeBytes { Data($0) }

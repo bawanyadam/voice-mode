@@ -18,14 +18,7 @@ final class KeyboardController: UIInputViewController {
         }
     }
     override func loadView() {
-        super.loadView()
-        // Give the first frame the same height as the eventual Auto Layout result.
-        // Preserve UIKit's input view, width and keyboard background.
-        let panelHeight: CGFloat = 236
-        view.frame.size.height = panelHeight
-        let height = view.heightAnchor.constraint(equalToConstant: panelHeight)
-        height.priority = .defaultHigh
-        height.isActive = true
+        view = VoiceInputView.makePanel()
     }
 
     override func viewDidLoad() {
