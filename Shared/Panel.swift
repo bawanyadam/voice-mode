@@ -60,12 +60,9 @@ struct Panel: View {
             recordButton
                 .frame(maxWidth: .infinity)
                 .background {
-                    if session.phase == .ready {
-                        QuietWaveform(buttonRadius: Self.buttonDiameter / 2)
-                            .allowsHitTesting(false)
-                            .accessibilityHidden(true)
-                    } else if recording {
-                        LevelMeter(levels: session.levels, buttonRadius: Self.buttonDiameter / 2)
+                    if session.phase == .ready || session.phase == .starting || recording {
+                        LevelMeter(levels: session.levels, recording: recording,
+                                   buttonRadius: Self.buttonDiameter / 2)
                             .padding(.horizontal, 18)
                             .allowsHitTesting(false)
                             .accessibilityHidden(true)
@@ -142,35 +139,10 @@ struct Panel: View {
     }
 }
 
-// The ready state uses a fixed pattern, independent of microphone input.
-private struct QuietWaveform: View {
-    let buttonRadius: CGFloat
-    private static let heights: [CGFloat] = [8, 16, 28, 21, 36, 47, 27, 15, 23, 32, 17, 11, 16, 10, 6, 4]
-
-    var body: some View {
-        Canvas { context, size in
-            let center = size.width / 2
-            let firstBar = buttonRadius + 18
-            let spacing = min(7, (center - firstBar - 18) / CGFloat(Self.heights.count - 1))
-            guard spacing > 0 else { return }
-            let width = min(4, spacing * 0.6)
-            for (i, height) in Self.heights.enumerated() {
-                let distance = firstBar + CGFloat(i) * spacing
-                let opacity = 0.38 * min(1, Double(Self.heights.count + 1 - i) / 9)
-                for x in [center - distance, center + distance] {
-                    let rect = CGRect(x: x - width / 2, y: (size.height - height) / 2,
-                                      width: width, height: height)
-                    context.fill(Path(roundedRect: rect, cornerRadius: width / 2),
-                                 with: .color(.primary.opacity(opacity)))
-                }
-            }
-        }
-    }
-}
-
-// New samples start beside the button and travel outward on both sides.
+// The resting dots share the live meter's baseline through microphone startup.
 private struct LevelMeter: View {
     let levels: [Float]
+    let recording: Bool
     let buttonRadius: CGFloat
 
     var body: some View {
@@ -183,14 +155,23 @@ private struct LevelMeter: View {
             for (i, value) in levels.suffix(count).reversed().enumerated() {
                 let distance = firstBar + CGFloat(i) * 7
                 let taper = min(1, CGFloat(count - i) / 7)
-                let height = 4 + CGFloat(value) * 80 * taper
+                let height = recording ? 4 + CGFloat(value) * 80 * taper : 4
                 for x in [halfWidth - distance, halfWidth + distance] {
                     bars.addRoundedRect(in: CGRect(x: x - 2, y: (size.height - height) / 2,
                                                    width: 4, height: height),
                                         cornerSize: CGSize(width: 2, height: 2))
                 }
             }
-            context.fill(bars, with: .color(.primary.opacity(0.85)))
+            if recording {
+                context.fill(bars, with: .color(.primary.opacity(0.85)))
+            } else {
+                let edge = Color.primary.opacity(0.12)
+                let center = Color.primary.opacity(0.48)
+                context.fill(bars, with: .linearGradient(
+                    Gradient(colors: [edge, center, center, center, edge]),
+                    startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)
+                ))
+            }
         }
     }
 }
