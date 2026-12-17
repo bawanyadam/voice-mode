@@ -64,6 +64,10 @@ final class KeyboardController: UIInputViewController {
         interrupt()
         super.viewWillDisappear(animated)
     }
+    override func viewDidDisappear(_ animated: Bool) {
+        super.viewDidDisappear(animated)
+        keyboardView.prepareEntrance()
+    }
     override func textWillChange(_ textInput: UITextInput?) { if session.active { interrupt() } }
     override func selectionWillChange(_ textInput: UITextInput?) { if session.active { interrupt() } }
 }

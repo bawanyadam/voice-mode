@@ -13,17 +13,28 @@ private struct Fake: TranscriptionEngine {
 }
 
 final class VoiceTests: XCTestCase {
-    @MainActor func testEntrancePreservesLayoutAndInteractionAndRespectsReduceMotion() {
+    @MainActor func testEntrancePreservesLayoutAndInteractionAndRespectsReduceMotion() throws {
         let panel = VoiceInputView.makePanel()
         let host = UIHostingController(rootView: Panel(session: Session()))
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let window = UIWindow(windowScene: scene)
+        let parent = UIViewController()
+        window.rootViewController = parent
+        parent.view.addSubview(panel)
+        parent.addChild(host)
         panel.embed(host)
+        host.didMove(toParent: parent)
         panel.frame.size.width = 402
-        panel.layoutIfNeeded()
+        window.isHidden = false
+        defer { window.isHidden = true }
+        window.layoutIfNeeded()
         let size = panel.intrinsicContentSize
-        let center = CGPoint(x: panel.bounds.midX, y: panel.bounds.midY)
-        let target = panel.hitTest(center, with: nil)
-        XCTAssertNotNil(target)
+        let center = CGPoint(x: panel.bounds.midX, y: panel.bounds.height * 0.62)
+        XCTAssertEqual(host.view.alpha, 0)
+        XCTAssertEqual(host.view.transform.ty, 4)
         panel.showControls(reduceMotion: false)
+        let target = host.view.hitTest(center, with: nil)
+        XCTAssertNotNil(target)
         XCTAssertNotNil(host.view.layer.animation(forKey: "voiceControlsEntrance"))
         XCTAssertNil(panel.layer.animation(forKey: "voiceControlsEntrance"))
         XCTAssertEqual(panel.intrinsicContentSize, size)
@@ -31,6 +42,25 @@ final class VoiceTests: XCTestCase {
         XCTAssertEqual(host.view.alpha, 1)
         XCTAssertTrue(host.view.transform.isIdentity)
         panel.showControls(reduceMotion: true)
+        XCTAssertNil(host.view.layer.animation(forKey: "voiceControlsEntrance"))
+    }
+
+    @MainActor func testEntranceOnlyReplaysAfterDismissal() {
+        let panel = VoiceInputView.makePanel()
+        let host = UIHostingController(rootView: Panel(session: Session()))
+        panel.embed(host)
+        panel.showControls(reduceMotion: false)
+        host.view.layer.removeAnimation(forKey: "voiceControlsEntrance")
+        panel.showControls(reduceMotion: false)
+        XCTAssertNil(host.view.layer.animation(forKey: "voiceControlsEntrance"))
+        panel.prepareEntrance()
+        XCTAssertEqual(host.view.alpha, 0)
+        panel.showControls(reduceMotion: false)
+        XCTAssertNotNil(host.view.layer.animation(forKey: "voiceControlsEntrance"))
+        panel.prepareEntrance()
+        panel.showControls(reduceMotion: true)
+        XCTAssertEqual(host.view.alpha, 1)
+        XCTAssertTrue(host.view.transform.isIdentity)
         XCTAssertNil(host.view.layer.animation(forKey: "voiceControlsEntrance"))
     }
 
