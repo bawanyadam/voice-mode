@@ -102,6 +102,23 @@ final class VoiceTests: XCTestCase {
     }
 
     #if targetEnvironment(simulator)
+    @MainActor func testDiscardWhileRecordingResetsMeterAndDoesNotInsert() async throws {
+        let session = Session(engine: Fake())
+        session.simulate = true
+        session.insert = { _ in XCTFail("Inserted discarded dictation") }
+        session.tap()
+        XCTAssertEqual(session.phase, .recording)
+        let host = UIHostingController(rootView: Panel(session: session))
+        for width: CGFloat in [320, 375, 402, 430] {
+            XCTAssertEqual(host.sizeThatFits(in: CGSize(width: width, height: 500)).height, 190)
+        }
+        session.cancel()
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertEqual(session.phase, .ready)
+        XCTAssertEqual(session.seconds, 0)
+        XCTAssertTrue(session.levels.allSatisfy { $0 == 0 })
+    }
+
     @MainActor func testTwoTapsAndSingleInsertion() async throws {
         let session = Session(engine: Fake())
         session.simulate = true
