@@ -13,7 +13,7 @@ private struct Fake: TranscriptionEngine {
 }
 
 final class VoiceTests: XCTestCase {
-    @MainActor func testEntrancePreservesLayoutAndInteractionAndRespectsReduceMotion() throws {
+    @MainActor func testControlsAreVisibleAndInteractiveOnFirstLayout() throws {
         let panel = VoiceInputView.makePanel()
         let host = UIHostingController(rootView: Panel(session: Session()))
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
@@ -28,44 +28,11 @@ final class VoiceTests: XCTestCase {
         window.isHidden = false
         defer { window.isHidden = true }
         window.layoutIfNeeded()
-        let size = panel.intrinsicContentSize
         let center = CGPoint(x: panel.bounds.midX, y: panel.bounds.height * 0.62)
         XCTAssertEqual(host.view.alpha, 1)
         XCTAssertTrue(host.view.transform.isIdentity)
-        panel.showControls(reduceMotion: false)
-        let target = host.view.hitTest(center, with: nil)
-        XCTAssertNotNil(target)
-        let entrance = try XCTUnwrap(host.view.layer.animation(forKey: "voiceControlsEntrance") as? CABasicAnimation)
-        XCTAssertEqual(entrance.keyPath, "transform.translation.y")
-        XCTAssertNil(panel.layer.animation(forKey: "voiceControlsEntrance"))
-        XCTAssertEqual(panel.intrinsicContentSize, size)
+        let target = try XCTUnwrap(host.view.hitTest(center, with: nil))
         XCTAssertTrue(panel.hitTest(center, with: nil) === target)
-        XCTAssertEqual(host.view.alpha, 1)
-        XCTAssertTrue(host.view.transform.isIdentity)
-        panel.showControls(reduceMotion: true)
-        XCTAssertNil(host.view.layer.animation(forKey: "voiceControlsEntrance"))
-    }
-
-    @MainActor func testEntranceOnlyReplaysAfterDismissal() {
-        let panel = VoiceInputView.makePanel()
-        let host = UIHostingController(rootView: Panel(session: Session()))
-        panel.embed(host)
-        panel.showControls(reduceMotion: false)
-        host.view.layer.removeAnimation(forKey: "voiceControlsEntrance")
-        panel.showControls(reduceMotion: false)
-        XCTAssertNil(host.view.layer.animation(forKey: "voiceControlsEntrance"))
-        panel.prepareEntrance()
-        XCTAssertEqual(host.view.alpha, 1)
-        XCTAssertNil(host.view.layer.animation(forKey: "voiceControlsEntrance"))
-        panel.showControls(reduceMotion: false)
-        XCTAssertEqual(host.view.alpha, 1)
-        let replay = host.view.layer.animation(forKey: "voiceControlsEntrance") as? CABasicAnimation
-        XCTAssertEqual(replay?.keyPath, "transform.translation.y")
-        panel.prepareEntrance()
-        panel.showControls(reduceMotion: true)
-        XCTAssertEqual(host.view.alpha, 1)
-        XCTAssertTrue(host.view.transform.isIdentity)
-        XCTAssertNil(host.view.layer.animation(forKey: "voiceControlsEntrance"))
     }
 
     @MainActor func testKeyboardStaysAt190PointsBeforeAndAfterEmbeddingAcrossWidths() {

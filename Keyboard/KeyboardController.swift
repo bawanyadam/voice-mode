@@ -52,22 +52,13 @@ final class KeyboardController: UIInputViewController {
         NotificationCenter.default.addObserver(self, selector: #selector(interrupt),
             name: AVAudioSession.interruptionNotification, object: nil)
     }
-    override func viewIsAppearing(_ animated: Bool) {
-        super.viewIsAppearing(animated)
-        // Resolve the initial host bounds without animating from a temporary size.
-        UIView.performWithoutAnimation { view.layoutIfNeeded() }
-        keyboardView.showControls(reduceMotion: UIAccessibility.isReduceMotionEnabled)
-    }
 
     @objc private func interrupt() { session.cancel(); original = nil }
     override func viewWillDisappear(_ animated: Bool) {
         interrupt()
         super.viewWillDisappear(animated)
     }
-    override func viewDidDisappear(_ animated: Bool) {
-        super.viewDidDisappear(animated)
-        keyboardView.prepareEntrance()
-    }
+
     override func textWillChange(_ textInput: UITextInput?) { if session.active { interrupt() } }
     override func selectionWillChange(_ textInput: UITextInput?) { if session.active { interrupt() } }
 }

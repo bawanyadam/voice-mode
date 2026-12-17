@@ -2,31 +2,6 @@ import SwiftUI
 import UIKit
 
 final class VoiceInputView: UIInputView {
-    private weak var controls: UIView?
-    private static let entranceKey = "voiceControlsEntrance"
-    private var entrancePending = false
-
-    func prepareEntrance() {
-        entrancePending = true
-        controls?.layer.removeAnimation(forKey: Self.entranceKey)
-    }
-
-    func showControls(reduceMotion: Bool) {
-        guard let controls, entrancePending || reduceMotion else { return }
-        entrancePending = false
-        let layer = controls.layer
-        layer.removeAnimation(forKey: Self.entranceKey)
-        guard !reduceMotion else { return }
-
-        // The system may already be showing a snapshot. Never fade visible controls back to zero.
-        let settle = CABasicAnimation(keyPath: "transform.translation.y")
-        settle.fromValue = 4
-        settle.toValue = 0
-        settle.duration = 0.15
-        settle.timingFunction = CAMediaTimingFunction(name: .easeOut)
-        layer.add(settle, forKey: Self.entranceKey)
-    }
-
     override var intrinsicContentSize: CGSize {
         CGSize(width: UIView.noIntrinsicMetric, height: Panel.height)
     }
@@ -46,8 +21,6 @@ final class VoiceInputView: UIInputView {
         content.backgroundColor = .clear
         content.isOpaque = false
         content.translatesAutoresizingMaskIntoConstraints = false
-        controls = content
-        prepareEntrance()
         addSubview(content)
         NSLayoutConstraint.activate([
             content.leadingAnchor.constraint(equalTo: leadingAnchor),
