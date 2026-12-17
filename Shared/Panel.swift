@@ -60,7 +60,11 @@ struct Panel: View {
             recordButton
                 .frame(maxWidth: .infinity)
                 .background {
-                    if recording {
+                    if session.phase == .ready {
+                        QuietWaveform(buttonRadius: Self.buttonDiameter / 2)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    } else if recording {
                         LevelMeter(levels: session.levels, buttonRadius: Self.buttonDiameter / 2)
                             .padding(.horizontal, 18)
                             .allowsHitTesting(false)
@@ -135,6 +139,32 @@ struct Panel: View {
         .buttonStyle(.plain)
         .disabled(busy)
         .accessibilityLabel(recording ? "Stop and transcribe" : session.phase == .starting ? "Cancel startup" : busy ? status : "Record")
+    }
+}
+
+// The ready state uses a fixed pattern, independent of microphone input.
+private struct QuietWaveform: View {
+    let buttonRadius: CGFloat
+    private static let heights: [CGFloat] = [8, 16, 28, 21, 36, 47, 27, 15, 23, 32, 17, 11, 16, 10, 6, 4]
+
+    var body: some View {
+        Canvas { context, size in
+            let center = size.width / 2
+            let firstBar = buttonRadius + 18
+            let spacing = min(7, (center - firstBar - 18) / CGFloat(Self.heights.count - 1))
+            guard spacing > 0 else { return }
+            let width = min(4, spacing * 0.6)
+            for (i, height) in Self.heights.enumerated() {
+                let distance = firstBar + CGFloat(i) * spacing
+                let opacity = 0.38 * min(1, Double(Self.heights.count + 1 - i) / 9)
+                for x in [center - distance, center + distance] {
+                    let rect = CGRect(x: x - width / 2, y: (size.height - height) / 2,
+                                      width: width, height: height)
+                    context.fill(Path(roundedRect: rect, cornerRadius: width / 2),
+                                 with: .color(.primary.opacity(opacity)))
+                }
+            }
+        }
     }
 }
 
