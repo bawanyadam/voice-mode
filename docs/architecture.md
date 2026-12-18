@@ -42,8 +42,10 @@ The diagram shows the main path. Interruption, disappearance or invalid focus ca
 
 ### Changes that need extra care
 
+- The extension calls `Session.keyboardInsertion` after recognition. It appends one space when the host reports empty or unavailable text after the cursor. If the host supplies any following text, including punctuation or whitespace, the keyboard inserts the trimmed result unchanged.
+- Keep WebKit’s audio session on its automatic default. Explicitly setting `play-and-record` triggered a Now Playing item during silent capture on the development iPhone. Check the Dynamic Island and verify transcription after any audio routing change.
 - Keep the session generation and task cancellation checks together. A late model completion must never insert text from an earlier take or duplicate a fallback result.
-- Target matching is best effort. The host controls how much surrounding text is available. External selection or document changes cancel active work. Backspace during recording edits the host field, refreshes the target snapshot and leaves the spoken draft alone.
+- Target matching is best effort. The host controls how much surrounding text is available. External selection or document changes cancel active work. SwiftUI’s `buttonRepeatBehavior(.enabled)` sends each repeated backspace through the same controller action as a tap. During dictation, each deletion checks the target before editing the field and refreshes the snapshot afterward.
 - Keep the page preload separate from `begin()`. The nonpersistent web view loads bundled HTML with a synthetic HTTPS origin. Navigation is restricted, the page blocks network connections, and the permission delegate checks the frame, origin, microphone request, target and startup state. A heartbeat and page visibility handlers stop abandoned capture.
 - Keep device timing events free of audio, transcript strings and document context. [KeyboardDiagnostics](../Shared/KeyboardDiagnostics.swift) writes bounded, per-build files in each process’s cache. The comparison tool separately records a protected temporary CAF and attempts removal on stop or discard. See [ComparisonRecorder.swift](../App/ComparisonRecorder.swift).
 

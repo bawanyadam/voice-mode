@@ -49,6 +49,8 @@ The **Copy Cohere trial model** phase in [project.yml](../project.yml) validates
 
 ## Interpret a take
 
+With live preview enabled, Apple Speech supplies the draft. When you stop, Nano transcribes the recorded audio independently in English verbatim mode. It receives no draft text or custom list of names. A spelling change between preview and insertion can come from the two engines hearing the same audio differently.
+
 Use the [device trace instructions](development.md#read-a-device-trace). Check the extension log for these events in order.
 
 - **Before recording** — `Nano loading`, separate encoder and decoder timings, then `Nano preloaded`. Appearance and Record share one pending load. The keyboard can start recording before the models finish loading.

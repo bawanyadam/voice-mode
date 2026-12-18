@@ -37,9 +37,11 @@ Use a scratch message. Test the extension in at least one app other than Voice K
 | Exercise | Expected result |
 | --- | --- |
 | Leave Voice Keyboard selected, relaunch the host and focus the field. Then switch to English and back. | Both paths show the full toolbar. The pill says **Ready…**, dots flank the waveform, and selection alone leaves capture idle. |
-| Record a short phrase with a pause, then stop. Repeat immediately. | The dots respond to speech. Stop ends capture. The final text appears once at the cursor. Compare time to first audio and time from stop to insertion on both takes. |
+| Start with no media playing. Record a short phrase, pause, then stop. | The dots respond to speech. On a Dynamic Island iPhone, expect the orange microphone indicator without a new Now Playing item. Stop ends capture. |
+| Dictate two short sentences in succession at the end of a message. Then try inserting before existing punctuation. | Each take inserts once. The sentences have a single space between them. No extra space appears before visible punctuation. Compare time to first audio and time from stop to insertion on both takes. |
 | Turn live preview on, then off, in the app. Record after each change. | With preview on, words scroll inside the pill. With it off, the meter still responds. The record button stays centered in both modes. Neither path inserts drafts. |
-| Start with text in the field. Tap backspace while recording. Then try moving the cursor or changing fields during a separate take. | Backspace deletes in the field. A change of target must not cause a late insertion into the new field. |
+| Tap backspace once, then hold it in a longer message. Release it and try switching keyboards. | One tap deletes once. Holding repeats deletion until release. Deletion stops when the keyboard closes. |
+| Start with text in the field. Try backspace during startup, recording, stopping, processing and review. Move the cursor or change fields during a separate take. | Backspace stays visible and deletes in the field without cancelling dictation. A change of target must not cause a late insertion into the new field. |
 | Switch keyboards, lock the phone or interrupt capture. | The microphone stops and the abandoned take never inserts. |
 | Record to the one-minute limit. | Capture ends. Review the text and tap the checkmark to insert it. |
 | Repeat offline after preparing assets. Test light and dark appearance and Reduce Motion. | Dictation still works. Both meter halves stay visible. Long-pressing the keyboard switcher opens the system menu without clipping the button. |
@@ -52,7 +54,7 @@ Connect an unlocked, paired development phone. Use `xcrun devicectl list devices
 
 ```sh
 DEVICE='replace-with-device-identifier'
-BUILD='77'
+BUILD='replace-with-installed-build-number'
 APP='com.adamgb.voicekeyboard'
 OUT=$(mktemp -d)
 for id in "$APP" "$APP.input"; do

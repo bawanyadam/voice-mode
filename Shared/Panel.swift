@@ -174,11 +174,12 @@ struct Panel: View {
                 .frame(maxWidth: .infinity)
 
             Group {
-                if (!session.active || recording), let delete {
+                if let delete {
                     Button(action: delete) {
                         toolbarKey("delete.left")
                     }
                     .buttonStyle(BackspaceButtonStyle())
+                    .buttonRepeatBehavior(.enabled)
                     .accessibilityLabel("Delete backward")
                 } else {
                     Color.clear

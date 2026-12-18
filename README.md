@@ -1,6 +1,8 @@
 # Voice Keyboard
 
-An iPhone keyboard for dictating short messages one-handed. Tap the waveform, speak, then tap Stop. The keyboard inserts the finished text at the cursor once. You review and send it in the original app.
+An iPhone keyboard for dictating short messages one-handed. Tap the waveform, speak, then tap Stop. The keyboard inserts the finished text at the cursor once. At the end of a message it adds a space so you can dictate another sentence right away.
+
+Backspace stays available throughout dictation. Tap once to delete or hold to keep deleting. It edits the message in the original app and leaves the live preview alone.
 
 The microphone stays off until you tap Record. With **Live transcript preview** enabled, a single line of draft text scrolls inside the keyboard. The newest word stays bright as earlier words fade. Drafts never enter the text field. At 60 seconds, capture stops and the keyboard waits for a checkmark tap before inserting.
 
@@ -17,7 +19,7 @@ The repository includes the Xcode project, shared schemes and Swift package lock
 
 ## First real dictation
 
-Start with Apple Speech. The optional Cohere trial can be added after the keyboard works.
+Start with Apple Speech. Once the keyboard works, you can [bundle Cohere Transcribe 2.0 Nano](docs/cohere.md#bundle-the-keyboard-model) for final transcription while keeping Apple Speech for the live preview and fallback.
 
 1. In **Signing & Capabilities**, select the same development team for **VoiceKeyboard** and **VoiceInput**. Both targets use [VoiceKeyboard.entitlements](VoiceKeyboard.entitlements). If the bundle IDs are unavailable, follow [Signing and project generation](docs/development.md#signing-and-project-generation).
 2. Run **VoiceKeyboard** on an unlocked iPhone. In the app, grant **Microphone** access and tap **Prepare English (US)** while online. Wait for both checkmarks.

@@ -62,14 +62,14 @@ final class KeyboardController: UIInputViewController {
         let proxy = textDocumentProxy
         guard session.active else { proxy.deleteBackward(); return }
         let before = Target(proxy)
-        guard session.phase == .recording, before == original else { interrupt(); return }
+        guard before == original else { interrupt(); return }
 
         // Authorize the keyboard's own edit while preserving the focus guard.
         deletingBackward = true
         defer { deletingBackward = false }
         proxy.deleteBackward()
         let after = Target(proxy)
-        guard session.phase == .recording, after.document == before.document else { interrupt(); return }
+        guard session.active, after.document == before.document else { interrupt(); return }
         original = after
     }
 
