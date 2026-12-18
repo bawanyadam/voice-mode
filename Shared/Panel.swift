@@ -35,17 +35,29 @@ struct KeyboardSwitchKey: UIViewRepresentable {
 // inside the existing circle instead, including while the system menu is up.
 private struct ToolbarHighlight: View {
     let pressed: Bool
+    var intensity: Double = 0.16
 
     var body: some View {
         Circle()
-            .fill(.primary.opacity(pressed ? 0.16 : 0))
+            .fill(.primary.opacity(pressed ? intensity : 0))
             .allowsHitTesting(false)
     }
 }
 
-private struct ToolbarButtonStyle: ButtonStyle {
+private struct BackspaceButtonStyle: ButtonStyle {
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label.overlay { ToolbarHighlight(pressed: configuration.isPressed) }
+        let pressed = configuration.isPressed
+        return configuration.label
+            .symbolVariant(pressed ? .fill : .none)
+            .contentTransition(.identity)
+            .transaction { transaction in
+                transaction.animation = nil
+                transaction.disablesAnimations = true
+            }
+            .overlay {
+                ToolbarHighlight(pressed: pressed, intensity: 0.30)
+                    .animation(pressed ? nil : .easeOut(duration: 0.10), value: pressed)
+            }
     }
 }
 
@@ -54,8 +66,13 @@ struct Panel: View {
     private static let buttonDiameter: CGFloat = 120
     private static let keyWidth: CGFloat = 52
     private static let toolbarHeight: CGFloat = 48
-    // Center the meter in the visible sheet, including the system row below us.
-    private static let controlBottomInset: CGFloat = 28
+    private var controlBottomInset: CGFloat {
+        if reviewing { return 30 }
+        // On the shorter sheet the top row sits 17 pt lower inside our view.
+        // Balance the idle gaps, then make room for the timer at capture start.
+        if presentation?.initialHeight == 216 && !meterActive { return 13 }
+        return 28
+    }
     private static let recordingTransition = Animation.easeOut(duration: 0.22)
     private static let glyphTransition = Animation.linear(duration: 0.24)
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -80,10 +97,10 @@ struct Panel: View {
         return false
     }
     private var busy: Bool { session.phase == .processing || session.phase == .stopping }
-    private var waiting: Bool { session.phase == .ready || (starting && !showStartupStatus) }
+    private var showsReadyLabel: Bool { session.phase == .ready || (starting && !showStartupStatus) }
     private var status: String {
         switch session.phase {
-        case .ready, .starting: waiting ? "Waiting…" : "Starting microphone…"
+        case .ready, .starting: showsReadyLabel ? "Ready…" : "Starting microphone…"
         case .recording: "Listening…"
         case .stopping, .processing: "Finishing…"
         case .review: "1 min limit · Tap to insert"
@@ -93,58 +110,58 @@ struct Panel: View {
 
     var body: some View {
         let diameter: CGFloat = reviewing ? 92 : Self.buttonDiameter
-        ZStack {
-            if !reviewing {
-                LevelMeter(levels: session.levels, recording: recording,
-                           buttonRadius: diameter / 2, highlight: meterHighlight)
-                    .animation(reduceMotion ? nil : Self.recordingTransition, value: meterHighlight)
-                    .frame(maxWidth: .infinity)
-                    .padding(.horizontal, 18)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
-            }
-            recordButton(diameter: diameter)
-        }
-        .frame(height: diameter + 4)
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-        .padding(.bottom, reviewing ? 30 : Self.controlBottomInset)
-        .frame(height: Self.height)
-        .overlay(alignment: .top) {
-            VStack(spacing: 0) {
-                GlassEffectContainer(spacing: 0) {
-                    toolbar
+        recordButton(diameter: diameter)
+            .frame(height: diameter + 4)
+            .frame(maxWidth: .infinity)
+            .overlay {
+                if !reviewing {
+                    LevelMeter(levels: session.levels, recording: recording,
+                               buttonRadius: diameter / 2, highlight: meterHighlight)
+                        .animation(reduceMotion ? nil : Self.recordingTransition, value: meterHighlight)
+                        .padding(.horizontal, 18)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                 }
-                if reviewing, !session.preview.isEmpty {
-                    TranscriptPreview(text: session.preview)
-                        .frame(height: 40)
-                        .clipped()
-                        .padding(.horizontal, 24)
+            }
+            .frame(maxHeight: .infinity, alignment: .bottom)
+            .padding(.bottom, controlBottomInset)
+            .animation(reduceMotion ? nil : Self.recordingTransition, value: meterActive)
+            .frame(height: Self.height)
+            .overlay(alignment: .top) {
+                VStack(spacing: 0) {
+                    GlassEffectContainer(spacing: 0) {
+                        toolbar
+                    }
+                    if reviewing, !session.preview.isEmpty {
+                        TranscriptPreview(text: session.preview)
+                            .frame(height: 40)
+                            .clipped()
+                            .padding(.horizontal, 24)
+                            .allowsHitTesting(false)
+                    }
+                }
+                .padding(.top, presentation?.toolbarInset ?? 0)
+            }
+            .ignoresSafeArea(.container, edges: .top)
+            .overlay(alignment: .bottom) {
+                if recording {
+                    recordingTimer
                         .allowsHitTesting(false)
                 }
             }
-            .padding(.top, presentation?.toolbarInset ?? 0)
-        }
-        .ignoresSafeArea(.container, edges: .top)
-        .overlay(alignment: .bottom) {
-            if recording {
-                recordingTimer
-                    .padding(.bottom, 4)
-                    .allowsHitTesting(false)
+            .background(CaptureSurface(session: session))
+            .sensoryFeedback(.selection, trigger: recording)
+            .task(id: starting) {
+                showStartupStatus = false
+                guard starting else { return }
+                do {
+                    try await Task.sleep(for: .milliseconds(300))
+                    showStartupStatus = true
+                } catch {
+                    // Fast starts and cancelled takes need no intermediate label.
+                }
             }
-        }
-        .background(CaptureSurface(session: session))
-        .sensoryFeedback(.selection, trigger: recording)
-        .task(id: starting) {
-            showStartupStatus = false
-            guard starting else { return }
-            do {
-                try await Task.sleep(for: .milliseconds(300))
-                showStartupStatus = true
-            } catch {
-                // Fast starts and cancelled takes need no intermediate label.
-            }
-        }
-        .onDisappear { session.cancel() }
+            .onDisappear { session.cancel() }
     }
 
     private var recordingTimer: some View {
@@ -188,7 +205,7 @@ struct Panel: View {
                     Button(action: delete) {
                         toolbarKey("delete.left")
                     }
-                    .buttonStyle(ToolbarButtonStyle())
+                    .buttonStyle(BackspaceButtonStyle())
                     .accessibilityLabel("Delete backward")
                 } else {
                     Color.clear
@@ -196,6 +213,13 @@ struct Panel: View {
             }.frame(width: Self.keyWidth, height: Self.toolbarHeight, alignment: .top)
         }
         .padding(.horizontal, 16)
+    }
+
+    private var statusLabel: some View {
+        let placeholder = showsReadyLabel || recording
+        return Text(status)
+            .font(placeholder ? .body : .body.weight(.medium))
+            .foregroundStyle(placeholder ? Color.secondary : Color.primary.opacity(0.82))
     }
 
     private var statusPill: some View {
@@ -207,9 +231,7 @@ struct Panel: View {
                 scrollingTranscript
                     .transition(.opacity)
             } else {
-                Text(status)
-                    .font(waiting ? .body : .body.weight(.medium))
-                    .foregroundStyle(waiting ? Color.secondary : Color.primary.opacity(0.82))
+                statusLabel
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .minimumScaleFactor(0.7)
@@ -229,7 +251,7 @@ struct Panel: View {
         ScrollView(.horizontal) {
             Group {
                 if session.preview.isEmpty {
-                    Text(status).foregroundStyle(.secondary)
+                    statusLabel
                 } else {
                     LiveTranscriptLine(text: session.preview)
                 }
@@ -263,7 +285,7 @@ struct Panel: View {
         Button { session.tap() } label: {
             Circle().fill(.clear)
                 .frame(width: diameter, height: diameter)
-                .glassEffect(.regular.interactive(), in: .circle)
+                .glassEffect(.regular.tint(.white.opacity(0.10)).interactive(), in: .circle)
                 .padding(2)
                 .contentShape(Circle())
         }
@@ -363,10 +385,12 @@ private struct RecordGlyph: View, Animatable {
                         .frame(width: Self.dotSize, height: height + (Self.dotSize - height) * collapse)
                 }
             }
+            // Return to the meter's dot size as the waveform collapses.
+            .scaleEffect(1 + 0.18 * (1 - collapse))
             .opacity(dotOpacity)
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
+            RoundedRectangle(cornerRadius: 12, style: .continuous)
                 .fill(.red)
-                .frame(width: 44, height: 44)
+                .frame(width: 52, height: 52)
                 .scaleEffect(0.32 + 0.68 * square)
                 .opacity(min(1, square * 2))
         }
@@ -409,33 +433,37 @@ private struct LevelMeter: View, Animatable {
     }
 
     var body: some View {
-        Canvas { context, size in
-            let halfWidth = size.width / 2
-            let firstBar = buttonRadius + 18
-            let count = min(levels.count, Int((halfWidth - firstBar + 5) / 7))
-            guard count > 0 else { return }
-            var bars = Path()
-            for (i, value) in levels.suffix(count).reversed().enumerated() {
-                let distance = firstBar + CGFloat(i) * 7
-                let taper = min(1, CGFloat(count - i) / 7)
-                let height = recording ? 4 + CGFloat(value) * 80 * taper : 4
-                for x in [halfWidth - distance, halfWidth + distance] {
-                    bars.addRoundedRect(in: CGRect(x: x - 2, y: (size.height - height) / 2,
-                                                   width: 4, height: height),
-                                        cornerSize: CGSize(width: 2, height: 2))
-                }
-            }
-            let liveOpacity = 0.85
-            if highlight >= 1 {
-                context.fill(bars, with: .color(.primary.opacity(liveOpacity)))
-            } else {
-                let edge = Color.primary.opacity(0.12 + (liveOpacity - 0.12) * highlight)
-                let center = Color.primary.opacity(0.48 + (liveOpacity - 0.48) * highlight)
-                context.fill(bars, with: .linearGradient(
-                    Gradient(colors: [edge, center, center, center, edge]),
-                    startPoint: .zero, endPoint: CGPoint(x: size.width, y: 0)
-                ))
+        let liveOpacity = 0.85
+        let edge = Color.primary.opacity(0.04 + (liveOpacity - 0.04) * highlight)
+        let center = Color.primary.opacity(0.48 + (liveOpacity - 0.48) * highlight)
+        MeterBars(levels: levels, recording: recording, buttonRadius: buttonRadius)
+            .fill(LinearGradient(colors: [edge, center, center, center, edge],
+                                 startPoint: .leading, endPoint: .trailing))
+    }
+}
+
+// Draw both sides as a single shape in the full-width record row. Its center
+// stays empty so the glass button and its touch target remain unobstructed.
+private struct MeterBars: Shape {
+    let levels: [Float]
+    let recording: Bool
+    let buttonRadius: CGFloat
+
+    func path(in rect: CGRect) -> Path {
+        var bars = Path()
+        let firstBar = buttonRadius + 18
+        let count = min(levels.count, Int((rect.width / 2 - firstBar + 5) / 7))
+        guard count > 0 else { return bars }
+        for (i, value) in levels.suffix(count).reversed().enumerated() {
+            let distance = firstBar + CGFloat(i) * 7
+            let taper = min(1, CGFloat(count - i) / 7)
+            let height = recording ? 4 + CGFloat(value) * 80 * taper : 4
+            for x in [rect.midX - distance, rect.midX + distance] {
+                bars.addRoundedRect(in: CGRect(x: x - 2, y: rect.midY - height / 2,
+                                               width: 4, height: height),
+                                    cornerSize: CGSize(width: 2, height: 2))
             }
         }
+        return bars
     }
 }

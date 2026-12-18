@@ -86,16 +86,15 @@ final class VoiceTests: XCTestCase {
         }
     }
 
+    private func brightness(_ image: CGImage, atX x: Int, y: Int) throws -> Int {
+        let pixel = try XCTUnwrap(image.cropping(to: CGRect(x: x, y: y, width: 1, height: 1)))
+        let buffer = try XCTUnwrap(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8,
+                                             bytesPerRow: 1, space: CGColorSpaceCreateDeviceGray(),
+                                             bitmapInfo: CGImageAlphaInfo.none.rawValue))
+        buffer.draw(pixel, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        return Int(try XCTUnwrap(buffer.data).load(as: UInt8.self))
+    }
     @MainActor func testIdlePanelDrawsTopAlignedKeyAndMeter() throws {
-        func brightness(_ image: CGImage, atX x: Int, y: Int) throws -> Int {
-            let pixel = try XCTUnwrap(image.cropping(to: CGRect(x: x, y: y, width: 1, height: 1)))
-            let buffer = try XCTUnwrap(CGContext(data: nil, width: 1, height: 1, bitsPerComponent: 8,
-                                                 bytesPerRow: 1, space: CGColorSpaceCreateDeviceGray(),
-                                                 bitmapInfo: CGImageAlphaInfo.none.rawValue))
-            buffer.draw(pixel, in: CGRect(x: 0, y: 0, width: 1, height: 1))
-            return Int(try XCTUnwrap(buffer.data).load(as: UInt8.self))
-        }
-
         // Glass may darken the edge and casts a faint shadow past the face.
         // Measure edge contrast rather than assuming a lighter matte fill.
         func keyContrast(_ image: CGImage, y: Int) throws -> Int {
@@ -122,8 +121,10 @@ final class VoiceTests: XCTestCase {
         XCTAssertEqual(adjusted.height, 236)
         XCTAssertLessThan(try keyContrast(adjusted, y: 16), 8)
         XCTAssertGreaterThan(try keyContrast(adjusted, y: 18), 10)
-        XCTAssertEqual(try brightness(adjusted, atX: 123, y: 146),
-                       try brightness(image, atX: 123, y: 146))
+        for x in [123, 279] {
+            XCTAssertGreaterThan(try brightness(adjusted, atX: x, y: 161),
+                                 try brightness(adjusted, atX: x - 3, y: 161) + 12)
+        }
     }
 
     @MainActor func testToolbarInsetOnlyForInitial216PerPresentation() {
@@ -212,6 +213,45 @@ final class VoiceTests: XCTestCase {
             try await Task.sleep(for: .milliseconds(10))
         }
         XCTFail("Expected session state did not arrive", file: file, line: line)
+    }
+
+    @MainActor func testMeterShowsDotsThenMirrorsAudioAndReturnsToIdle() throws {
+        for scheme in [ColorScheme.dark, .light] {
+            let session = Session(engine: StreamProbe())
+            session.simulate = true
+            defer { session.cancel() }
+            let presentation = KeyboardPresentation()
+            presentation.observe(height: 216, screenHeight: 874)
+            let panel = Panel(session: session, presentation: presentation)
+                .frame(width: 402)
+                .background(scheme == .dark ? Color.black : Color.white)
+                .environment(\.colorScheme, scheme)
+            func contrast(_ image: CGImage, x: Int, y: Int) throws -> Int {
+                try abs(brightness(image, atX: x, y: y) - brightness(image, atX: x - 3, y: y))
+            }
+            let idle = try XCTUnwrap(ImageRenderer(content: panel).cgImage)
+            session.tap()
+            try session.receiveAudio(Array(repeating: Float(0.1), count: 1024).withUnsafeBytes { Data($0) },
+                                     rate: 16_000)
+            let live = try XCTUnwrap(ImageRenderer(content: panel).cgImage)
+            session.cancel()
+            let reset = try XCTUnwrap(ImageRenderer(content: panel).cgImage)
+            for x in [123, 279] {
+                XCTAssertGreaterThan(try contrast(idle, x: x, y: 161), 20)
+                XCTAssertLessThan(try contrast(idle, x: x, y: 126), 8)
+                // ImageRenderer substitutes a patterned background for the UIKit
+                // capture view. Compare each bar to the same pixel before audio.
+                for y in [126, 166] {
+                    let background = try brightness(idle, atX: x, y: y)
+                    let bar = try brightness(live, atX: x, y: y)
+                    let headroom = scheme == .dark ? 255 - background : background
+                    let difference = scheme == .dark ? bar - background : background - bar
+                    XCTAssertGreaterThan(difference, headroom / 2)
+                }
+                XCTAssertGreaterThan(try contrast(reset, x: x, y: 161), 20)
+                XCTAssertLessThan(try contrast(reset, x: x, y: 126), 8)
+            }
+        }
     }
 
     @MainActor func testStatusPillExpandsBetweenFixedKeysAndContractsOnCancel() async throws {

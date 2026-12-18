@@ -1,32 +1,45 @@
 # Voice Keyboard
 
-## Xcode project requirement
+An iPhone keyboard for dictating short messages one-handed. Tap the waveform, speak, then tap Stop. The keyboard inserts the finished text at the cursor once. You review and send it in the original app.
 
-Deliver a native, directly openable `.xcodeproj` with an iOS app, an embedded custom keyboard extension, test targets, and shared schemes. Support signing, capabilities, device builds, debugging, testing, profiling, and archiving from Xcode.
+The microphone stays off until you tap Record. With **Live transcript preview** enabled, a single line of draft text scrolls inside the keyboard. The newest word stays bright as earlier words fade. Drafts never enter the text field. At 60 seconds, capture stops and the keyboard waits for a checkmark tap before inserting.
 
-Command-line generation is fine. Keep the generated project in version control alongside any generator configuration and document how to regenerate it. Opening and running the project in Xcode should require no manual generation step.
+**Development status** — This is a personal, device-tested prototype. Its keyboard microphone path depends on experimental WebKit behavior. Verify it on real hardware after OS changes. App Store and TestFlight distribution remain unvalidated.
 
-## Rough V1
+## First run on a Mac
 
-Open **VoiceKeyboard.xcodeproj** in Xcode 27.3. Select **VoiceKeyboard** and an iOS 27 iPhone simulator, then Run. Tap **Preview voice controls** for a simulated two-tap loop with fixed sample text. Only the in-app simulator preview uses sample text. The extension uses real audio capture and defaults to Apple SpeechAnalyzer. Use Product → Test for the Swift suite. Run `node --test Checks/capture.test.mjs` with Node 22+ for isolated WebKit script tests with fake audio.
+The repository includes the Xcode project, shared schemes and Swift package lockfile. The project targets **iOS 27.0+ on iPhone**. The development setup uses Xcode 27.3 and an iPhone 17 simulator. Allow network access for the first Swift package resolution.
 
-The shared **VoiceInput** scheme builds the keyboard and containing app. Run `xcodegen generate` from this folder after changing project.yml or adding source files (generated with XcodeGen 2.49). Update target settings in project.yml to preserve changes across regeneration.
+1. Open [VoiceKeyboard.xcodeproj](VoiceKeyboard.xcodeproj), select the **VoiceKeyboard** scheme and choose an iOS 27 iPhone simulator.
+2. Run the app. Under **Test message**, tap **Preview voice controls**.
+3. Tap the waveform, wait two seconds and tap Stop. Expect “I’ll be there in ten minutes.” in the preview. This simulator-only demo exercises the controls without microphone access or model downloads.
+4. Run **Product → Test** to exercise the Swift tests. For the capture script tests, run `node --test Checks/capture.test.mjs` from the repository root with Node 22. No npm install is needed.
 
-## Cohere Nano keyboard trial
+## First real dictation
 
-Build the `VoiceKeyboard` scheme for a device with `COHERE_TRIAL_MODELS` set to the local FluidAudio Nano `q8` cache directory. It must contain the pinned revision marker and the compiled encoder, decoder, and vocabulary listed in the XcodeGen copy phase. The development build copies these assets into the keyboard bundle. The weights are kept outside the repository.
+Start with Apple Speech. The optional Cohere trial can be added after the keyboard works.
 
-In the app, enable **Try Cohere Nano in the keyboard**, then dictate in a text field using Voice Keyboard. The keyboard starts loading Nano when it appears. Tap the waveform to record and tap again to transcribe. Apple Speech provides the optional live preview. After insertion, the pill returns to **Waiting…**. The keyboard’s timing log records whether Nano or the Apple fallback produced the result. If iOS terminates the extension during inference, a subsequent take uses Apple. Re-enable the trial in the app to make another Nano attempt.
+1. In **Signing & Capabilities**, select the same development team for **VoiceKeyboard** and **VoiceInput**. Both targets use [VoiceKeyboard.entitlements](VoiceKeyboard.entitlements). If the bundle IDs are unavailable, follow [Signing and project generation](docs/development.md#signing-and-project-generation).
+2. Run **VoiceKeyboard** on an unlocked iPhone. In the app, grant **Microphone** access and tap **Prepare English (US)** while online. Wait for both checkmarks.
+3. In iOS **Settings → General → Keyboard → Keyboards → Add New Keyboard**, choose **Voice Keyboard**. Open its entry again and enable **Allow Full Access**. This grants network capability and is required by this prototype.
+4. In Notes, focus an ordinary text field and hold the globe to select Voice Keyboard. Tap the large waveform, say a short sentence, then tap the red square. Confirm the text appears once. Use the upper-left keyboard button to switch back or hold it to choose a keyboard.
 
-## Later hardware validation
+The app’s preview and the installed keyboard run in separate processes. A successful preview only validates the app path. Secure fields, phone pads and apps that exclude third-party keyboards are poor test targets.
 
-WebKit capture and live Apple transcription worked on an iPhone 17 running iOS 27.3. WebKit capture in a keyboard is experimental and can fail on any iOS version.
+## Where to start changing things
 
-1. Select a development team for both targets. If necessary, change both bundle IDs in project.yml to unique registered values and regenerate.
-2. In the app, grant microphone access and prepare US English while online. Only model preparation may require a download. The in-app preview on hardware tests actual audio and replaces the scratch message.
-3. Add Voice Keyboard in Settings → General → Keyboard → Keyboards. Enable Allow Full Access. This grants network capability. The capture page is bundled and blocks network requests. On Voice Keyboard, tap the top-left keyboard button to switch to the next enabled keyboard. Hold it to pick a keyboard from the system list. The app and keyboard share preferences and Cohere trial state through the Keychain access group in VoiceKeyboard.entitlements.
-4. With the app closed, use the globe in Notes. Check that selection alone leaves the mic off. Tap, wait for the red stop square, speak, pause, then speak again. By default the keyboard shows the timer and waveform while recording. Enable **Dictation → Live transcript preview** in the app and repeat. The next recording should show the latest words in the keyboard. In both cases the field stays unchanged during recording. Tap stop. Confirm the microphone turns off before the final text appears once. Nothing should send. At 60 seconds the mic stops and the keyboard waits for a checkmark tap before inserting. Backspace is available in the top-right corner while idle and during recording.
-5. Try Messages, Mail and ChatGPT in airplane mode. Test interruptions, switching apps, moving the cursor, changing fields, locking, denying permissions and cancelling during recognition. Verify the mic stops and no delayed text appears. Document identity and cursor context checks are best effort. Secure fields, phone pads and apps blocking third-party keyboards cannot use this keyboard.
-6. Before relying on it, compare short texts against Eloquent, measure startup and finish latency, and check repeated sessions for memory termination without a debugger.
+| Goal | Start here |
+| --- | --- |
+| Change the glass toolbar, timer, waveform or transcript | [Panel.swift](Shared/Panel.swift) |
+| Adjust keyboard height or first-open spacing | [VoiceInputView.swift](Shared/VoiceInputView.swift) and [layout notes](docs/architecture.md#keyboard-layout) |
+| Understand Record, Stop, cancellation and insertion | [Session.swift](Shared/Session.swift) and [KeyboardController.swift](Keyboard/KeyboardController.swift) |
+| Debug audio capture or recognition | [Capture.html](Shared/Capture.html), [SpeechEngine.swift](Shared/SpeechEngine.swift) and [device diagnostics](docs/development.md#read-a-device-trace) |
+| Compare Apple and Cohere or bundle Nano | [Cohere trial guide](docs/cohere.md) |
+| Change settings or the onboarding screen | [VoiceApp.swift](App/VoiceApp.swift) and [VoicePreferences.swift](Shared/VoicePreferences.swift) |
+| Add a target, dependency or file | [project.yml](project.yml) and [developer guide](docs/development.md) |
 
-The keyboard streams mono Float32 samples through Apple's input converter and on-device SpeechAnalyzer. Each draft replaces the current provisional phrase. Only finalized phrases contribute to the inserted message. If live recognition fails, the keyboard retries the in-memory clip locally after stop. No continuous listening, partial insertion, cloud fallback, Gemma runtime or transcript history. See Notices.txt for the WebKit reference license.
+## Data and permissions
+
+Dictation runs on device. The keyboard buffers audio in memory for the current take and any local retry. It has no transcript history or cloud transcription endpoint. Apple language assets and the optional comparison model may require downloads. The comparison tool uses a protected temporary recording file. See [architecture and data handling](docs/architecture.md) for the capture boundary, shared settings and diagnostics.
+
+The WebKit capture adaptation is credited in [Notices.txt](Notices.txt). FluidAudio is pinned separately. Model weights are external to this repository. Review the applicable dependency and model terms before distributing a build.
