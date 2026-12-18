@@ -241,7 +241,8 @@ final class VoiceTests: XCTestCase {
                 XCTAssertLessThan(try contrast(idle, x: x, y: 126), 8)
                 // ImageRenderer substitutes a patterned background for the UIKit
                 // capture view. Compare each bar to the same pixel before audio.
-                for y in [126, 166] {
+                // Sample both ends of the bar around the idle center at y = 161.
+                for y in [136, 186] {
                     let background = try brightness(idle, atX: x, y: y)
                     let bar = try brightness(live, atX: x, y: y)
                     let headroom = scheme == .dark ? 255 - background : background
@@ -527,6 +528,15 @@ final class VoiceTests: XCTestCase {
         XCTAssertEqual(session.phase, .ready)
         XCTAssertEqual(session.seconds, 0)
         XCTAssertTrue(session.levels.allSatisfy { $0 == 0 })
+    }
+
+    @MainActor func testKeyboardSpacesConsecutiveTakesAtEndOfMessage() {
+        let first = Session.keyboardInsertion("On my way.", contextAfter: nil)
+        let second = Session.keyboardInsertion("See you soon!", contextAfter: "")
+        XCTAssertEqual(first + second, "On my way. See you soon! ")
+        XCTAssertEqual(Session.keyboardInsertion("Hi ", contextAfter: ""), "Hi ")
+        XCTAssertEqual(Session.keyboardInsertion("Hi", contextAfter: " there"), "Hi")
+        XCTAssertEqual(Session.keyboardInsertion("Hi", contextAfter: "!"), "Hi")
     }
 
     @MainActor func testTwoTapsAndSingleInsertion() async throws {

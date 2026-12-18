@@ -40,7 +40,8 @@ final class KeyboardController: UIInputViewController {
         session.insert = { [weak self] text in
             guard let self else { return }
             original = nil
-            textDocumentProxy.insertText(text)
+            let proxy = textDocumentProxy
+            proxy.insertText(Session.keyboardInsertion(text, contextAfter: proxy.documentContextAfterInput))
             if hasFullAccess { session.prepareCapturePage() }
         }
         let panel = Panel(session: session, presentation: keyboardView.presentation, keyboardSwitch: { [weak self] pressed in

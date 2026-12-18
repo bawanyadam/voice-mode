@@ -69,9 +69,7 @@ struct Panel: View {
     private var controlBottomInset: CGFloat {
         if reviewing { return 30 }
         // On the shorter sheet the top row sits 17 pt lower inside our view.
-        // Balance the idle gaps, then make room for the timer at capture start.
-        if presentation?.initialHeight == 216 && !meterActive { return 13 }
-        return 28
+        return presentation?.initialHeight == 216 ? 13 : 28
     }
     private static let recordingTransition = Animation.easeOut(duration: 0.22)
     private static let glyphTransition = Animation.linear(duration: 0.24)
@@ -125,7 +123,6 @@ struct Panel: View {
             }
             .frame(maxHeight: .infinity, alignment: .bottom)
             .padding(.bottom, controlBottomInset)
-            .animation(reduceMotion ? nil : Self.recordingTransition, value: meterActive)
             .frame(height: Self.height)
             .overlay(alignment: .top) {
                 VStack(spacing: 0) {
@@ -143,12 +140,6 @@ struct Panel: View {
                 .padding(.top, presentation?.toolbarInset ?? 0)
             }
             .ignoresSafeArea(.container, edges: .top)
-            .overlay(alignment: .bottom) {
-                if recording {
-                    recordingTimer
-                        .allowsHitTesting(false)
-                }
-            }
             .background(CaptureSurface(session: session))
             .sensoryFeedback(.selection, trigger: recording)
             .task(id: starting) {
@@ -162,24 +153,6 @@ struct Panel: View {
                 }
             }
             .onDisappear { session.cancel() }
-    }
-
-    private var recordingTimer: some View {
-        // Equal side widths keep elapsed time centered even when the limit appears.
-        HStack(spacing: 9) {
-            Circle().fill(.red).frame(width: 8, height: 8).accessibilityHidden(true)
-                .frame(minWidth: 10, maxWidth: .infinity, alignment: .trailing)
-            Text(String(format: "%02d:%02d", session.seconds / 60, session.seconds % 60))
-                .lineLimit(1)
-                .layoutPriority(1)
-            Text(session.seconds >= Clip.limit - 10 ? "/ 01:00" : "")
-                .lineLimit(1)
-                .frame(minWidth: 10, maxWidth: .infinity, alignment: .leading)
-        }
-        .font(.subheadline.monospacedDigit().weight(.medium))
-        .minimumScaleFactor(0.7)
-        .frame(height: 18)
-        .accessibilityElement(children: .combine)
     }
 
     private var toolbar: some View {

@@ -13,7 +13,6 @@ function endCapture(reason = 'done') {
     session.stream?.getTracks().forEach(track => track.stop());
     session.node?.disconnect();
     session.context?.close().catch(() => {});
-    if (navigator.audioSession) navigator.audioSession.type = 'auto';
     send(reason);
 }
 function beat() { if (current) current.last = performance.now(); }
@@ -25,7 +24,7 @@ async function begin() {
         if (performance.now() - session.last > 3000) abort();
     }, 300);
     try {
-        if (navigator.audioSession) navigator.audioSession.type = 'play-and-record';
+        // Leave WebKit's audio session automatic so capture doesn't request Now Playing.
         const stream = await navigator.mediaDevices.getUserMedia({audio: {channelCount: 1}, video: false});
         if (current !== session) { stream.getTracks().forEach(t => t.stop()); return; }
         session.stream = stream;

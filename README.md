@@ -30,7 +30,7 @@ The app’s preview and the installed keyboard run in separate processes. A succ
 
 | Goal | Start here |
 | --- | --- |
-| Change the glass toolbar, timer, waveform or transcript | [Panel.swift](Shared/Panel.swift) |
+| Change the glass toolbar, waveform or transcript | [Panel.swift](Shared/Panel.swift) |
 | Adjust keyboard height or first-open spacing | [VoiceInputView.swift](Shared/VoiceInputView.swift) and [layout notes](docs/architecture.md#keyboard-layout) |
 | Understand Record, Stop, cancellation and insertion | [Session.swift](Shared/Session.swift) and [KeyboardController.swift](Keyboard/KeyboardController.swift) |
 | Debug audio capture or recognition | [Capture.html](Shared/Capture.html), [SpeechEngine.swift](Shared/SpeechEngine.swift) and [device diagnostics](docs/development.md#read-a-device-trace) |

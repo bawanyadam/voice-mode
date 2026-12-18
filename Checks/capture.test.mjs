@@ -35,9 +35,11 @@ function setup() {
 
 test('no automatic capture, single open, stop before completion', async () => {
     const { page, events, allow, node } = setup();
+    page.navigator.audioSession = { type: 'auto' };
     assert.deepEqual(events, []);
     allow();
     await Promise.all([page.begin(), page.begin()]);
+    assert.equal(page.navigator.audioSession.type, 'auto');
     const frame = { inputBuffer: { getChannelData: () => new Float32Array(2048) } };
     node.onaudioprocess(frame);
     page.endCapture();

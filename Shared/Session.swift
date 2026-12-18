@@ -447,6 +447,12 @@ import WebKit
         AsyncStream { $0.yield(clip); $0.finish() }
     }
 
+    static func keyboardInsertion(_ text: String, contextAfter: String?) -> String {
+        // Separate consecutive takes without changing spacing when editing mid-message.
+        guard contextAfter?.isEmpty != false, text.last?.isWhitespace == false else { return text }
+        return text + " "
+    }
+
     private func commit(_ text: String) {
         guard targetValid() else { cancel(); return }
         KeyboardDiagnostics.record("commit")

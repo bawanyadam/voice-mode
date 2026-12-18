@@ -38,7 +38,7 @@ Use a scratch message. Test the extension in at least one app other than Voice K
 | --- | --- |
 | Leave Voice Keyboard selected, relaunch the host and focus the field. Then switch to English and back. | Both paths show the full toolbar. The pill says **Ready…**, dots flank the waveform, and selection alone leaves capture idle. |
 | Record a short phrase with a pause, then stop. Repeat immediately. | The dots respond to speech. Stop ends capture. The final text appears once at the cursor. Compare time to first audio and time from stop to insertion on both takes. |
-| Turn live preview on, then off, in the app. Record after each change. | With preview on, words scroll inside the pill. With it off, the meter and timer still work. Neither path inserts drafts. |
+| Turn live preview on, then off, in the app. Record after each change. | With preview on, words scroll inside the pill. With it off, the meter still responds. The record button stays centered in both modes. Neither path inserts drafts. |
 | Start with text in the field. Tap backspace while recording. Then try moving the cursor or changing fields during a separate take. | Backspace deletes in the field. A change of target must not cause a late insertion into the new field. |
 | Switch keyboards, lock the phone or interrupt capture. | The microphone stops and the abandoned take never inserts. |
 | Record to the one-minute limit. | Capture ends. Review the text and tap the checkmark to insert it. |
