@@ -2,6 +2,26 @@
 
 [First run](../README.md) · [Architecture](architecture.md) · [Cohere trial](cohere.md)
 
+## Run the project
+
+The repository includes the Xcode project, shared schemes and Swift package lockfile. The project targets **iOS 27.0+ on iPhone**. The development setup uses Xcode 27.3 and an iPhone 17 simulator. Allow network access for the first Swift package resolution.
+
+1. Open [VoiceKeyboard.xcodeproj](../VoiceKeyboard.xcodeproj), select the **VoiceKeyboard** scheme and choose an iOS 27 iPhone simulator.
+2. Run the app. Under **Test message**, tap **Preview voice controls**.
+3. Tap the waveform, wait two seconds and tap Stop. Expect “I’ll be there in ten minutes.” in the preview. This simulator-only demo exercises the controls without microphone access or model downloads.
+4. Run **Product → Test** to exercise the Swift tests. For the capture script tests, run `node --test Checks/capture.test.mjs` from the repository root with Node 22. No npm install is needed.
+
+## Set up on an iPhone
+
+Start with Apple Speech. Once the keyboard works, you can [bundle Cohere Transcribe 2.0 Nano](cohere.md#bundle-the-keyboard-model) for final transcription while keeping Apple Speech for the live preview and fallback.
+
+1. In **Signing & Capabilities**, select the same development team for **VoiceKeyboard** and **VoiceInput**. Both targets use [VoiceKeyboard.entitlements](../VoiceKeyboard.entitlements). If the bundle IDs are unavailable, follow [Signing and project generation](#signing-and-project-generation).
+2. Run **VoiceKeyboard** on an unlocked iPhone. In the app, grant **Microphone** access and tap **Prepare English (US)** while online. Wait for both checkmarks.
+3. In iOS **Settings → General → Keyboard → Keyboards → Add New Keyboard**, choose **Voice Keyboard**. Open its entry again and enable **Allow Full Access**. This grants network capability and is required by this prototype.
+4. In Notes, focus an ordinary text field and hold the globe to select Voice Keyboard. Tap the large waveform, say a short sentence, then tap the red square. Confirm the text appears once. Use the upper-left keyboard button to switch back or hold it to choose a keyboard.
+
+The app’s preview and the installed keyboard run in separate processes. A successful preview only validates the app path. Secure fields, phone pads and apps that exclude third-party keyboards are poor test targets.
+
 ## Signing and project generation
 
 Use the **VoiceKeyboard** scheme for normal development and tests. The **VoiceInput** scheme also builds the containing app and runs that executable. To debug the extension, open a field in a host app, select Voice Keyboard and attach Xcode to the VoiceInput process.

@@ -61,6 +61,8 @@ Use the [device trace instructions](development.md#read-a-device-trace). Check t
 
 ## Changing models
 
-The current combination is FluidAudio 0.18.7 and the q8 Core ML export of Cohere Transcribe 2.0 Nano. [CohereSpeech.swift](../Shared/CohereSpeech.swift) resamples to 16 kHz and uses English verbatim mode. Clips over 30 seconds use pause-aligned chunks of up to 20 seconds. The keyboard loads the two components separately to measure startup and checks a fixed decoder cache layout. The comparison app uses FluidAudio’s combined loader.
+The current combination is FluidAudio 0.18.7 and the q8 Core ML export of Cohere Transcribe 2.0 Nano. The model card lists the terms for the separately downloaded weights. [Core ML model card](https://huggingface.co/FluidInference/cohere-transcribe-2.0-nano-coreml)
+
+[CohereSpeech.swift](../Shared/CohereSpeech.swift) resamples to 16 kHz and uses English verbatim mode. Clips over 30 seconds use pause-aligned chunks of up to 20 seconds. The keyboard loads the two components separately to measure startup and checks a fixed decoder cache layout. The comparison app uses FluidAudio’s combined loader.
 
 When updating assets, check both loaders, the revision and filenames in the build phase, the decoder layout checks and the package lockfile. Re-test comparison, cold and warm keyboard takes, preview on and off, and Apple fallback. Do not commit downloaded weights or local model paths.
